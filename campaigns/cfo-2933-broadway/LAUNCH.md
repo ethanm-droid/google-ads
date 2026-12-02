@@ -37,7 +37,7 @@ After corporate approves the Business Profile link, open **Goals → Conversions
 > Hi — we're running Google Ads for the 2933 Broadway store (#228). Four requests:
 > 1. Please approve the Google Ads link request for the 2933 Broadway Business Profile (or add me as a Manager of that listing).
 > 2. Please add a Google Ads conversion tag in GTM-PTDHRPD that fires when an appointment is completed in scheduler.cohensfashionoptical.com/cfo/228. I'll send the conversion ID and label.
-> 3. The location page still shows the BOGO offer that ended 10/31/2026. Could it show the current Acuvue reward (valid until 12/31/2026) instead? Could `/locations/2933-broadway/#schedule` also open the scheduler automatically on page load?
+> 3. Offers: the /offers/ page says "50% Off Frames With Lens Purchase" and "$99 Complete Pair" ended 11/30/2026, but the store is still running both. Could you update their end dates, and replace the expired BOGO (ended 10/31/2026) on the 2933 Broadway page with these two? Could `/locations/2933-broadway/#schedule` also open the scheduler automatically on page load?
 > 4. Could you send the owner-uploaded photos of this store from its Business Profile (full resolution) for use in our ads?
 > Thanks!
 
@@ -55,7 +55,7 @@ Google Ads Editor is Google's free desktop app (Windows/Mac). It imports the who
    - **Ad schedule:** Every day 6:00 AM – 11:00 PM
    - **Final URL suffix:** `utm_source=google&utm_medium=cpc&utm_campaign=cfo228_search_eye_exams&utm_content={adgroupid}&utm_term={keyword}`
 3. **Locations:** with the campaign selected, go to **Keywords and targeting → Locations → Add location → Radius**. Enter `2933 Broadway, New York, NY 10025`, radius **1.5 km**, then Save.
-4. **Import:** **Account → Import → From file…** and choose `build/editor_import.csv`. Review the preview (8 ad groups, 136 keywords, ad-group negatives, 9 ads, including the labeled Acuvue offer ad), then **Finish and review changes → Keep**.
+4. **Import:** **Account → Import → From file…** and choose `build/editor_import.csv`. Review the preview (8 ad groups, 136 keywords, ad-group negatives, 9 ads, including the labeled frames/$99 offer ad), then **Finish and review changes → Keep**.
 5. **Campaign negatives:** **Shared library → Negative keyword lists → + Add list**, name it `CFO228 negatives` and paste in `build/campaign_negatives.txt`. Then apply the list to the campaign.
 6. Click **Check changes** and fix anything red. Then **Post** (all campaigns).
 
@@ -67,12 +67,7 @@ Google Ads Editor is Google's free desktop app (Windows/Mac). It imports the who
 2. **Callouts:** 10
 3. **Structured snippets:** "Insurance coverage" and "Service catalog"
 4. **Call:** (212) 662-0400, US, conversion action `Calls from ads 60s+`, schedule Mon–Fri 10:00–17:45 and Sat 10:00–16:45
-5. **Auto-pause the Acuvue ad:** **Tools → Bulk actions → Rules → + → Ad rules → Pause ads**.
-   - Apply to: ads with label `Offer: Acuvue - pause 2026-12-31`
-   - Frequency: **Once, Dec 31 2026, 11 PM**
-   - Name: `Pause Acuvue offer`
-
-   (I'll also check that it ran in the first review of January.)
+5. **Offer ad on/off switch:** the frames and $99 offers are a separate ad labeled `Offer: Frames 50% + $99 pair` in *Eye Exams - General*. When the offers end, go to **Ads → filter Label = Offer: Frames 50% + $99 pair → Pause**. If you get an end date, create a rule to do it automatically: **Tools → Bulk actions → Rules → + → Ad rules → Pause ads**, apply to that label, run **Once** on the end date.
 6. **Location:** after corporate approves the link (Step 2)
 7. **Business name and logo:** "Cohen's Fashion Optical" (after verification)
 8. **Images:** upload `images/storefront-landscape-1.91x1.jpg` and `images/storefront-square-1x1.jpg`. Add more as you get them.
@@ -96,5 +91,6 @@ Enable the campaign: **Campaigns → status dot → Enabled**. Leave **Competito
 ## After launch (me, through the API or your exports)
 - **Days 1–14, daily:** read search terms, add negative keywords, fix rejected ads, check spending pace.
 - **Weekly:** search terms, location report (radius check), ad asset performance, budget pacing, written report.
+- **By 12/31:** re-confirm the frames/$99 offers are still running. The build refuses to run after that date until they're re-confirmed.
 - **Week 3+:** if budget is left over, turn on the Competitor Test group. Move to Maximize conversions at 20+ conversions.
 - **Monthly:** cost per lead vs the $45 target, booking count from the scheduler (`utm_source=google`), recommendations.

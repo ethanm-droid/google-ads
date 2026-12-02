@@ -81,17 +81,21 @@ Competitor names are only ever used as **keywords**, never in ad text (trademark
 - **The BOGO offer is NOT used:** its fine print on the page says it ended **10/31/2026**.
 - **Offers:** fine print read from cohensfashionoptical.com/offers on 12/2/2026.
 
-  | Offer | Terms | Ends | In ads? |
+  | Offer | Terms (from /offers/) | Status | In ads? |
   |---|---|---|---|
-  | 50% off frames with lens purchase | Certain brands excluded; not with vision plans or other offers | 11/30/2026 | ❌ expired |
-  | $99 complete pair | Select frames, clear plastic single-vision lenses ±4 sph / 2 cyl; not with vision plans | 11/30/2026 | ❌ expired |
-  | Up to $250 ACUVUE® | **Reward**, not an instant discount. Amount depends on product, quantity and new-wearer status. Requires an eye exam and purchase from a participating provider; original receipt required. | 12/31/2026 | ✅ |
+  | 50% off frames with lens purchase | Lens purchase required; certain brands excluded; not with vision plans or other offers | Running (owner, 12/2). The site still says it ended 11/30. | ✅ |
+  | $99 complete pair | Select frames, clear plastic single-vision lenses ±4 sph / 2 cyl; not with vision plans or other offers | Running (owner, 12/2). The site still says it ended 11/30. | ✅ |
+  | Up to $250 ACUVUE® reward | — | Owner: don't advertise | ❌ |
+  | BOGO 50% off eyeglasses | — | Ended 10/31/2026 | ❌ |
 
-  - **How the Acuvue ad works:** it's a separate ad in the Contact Lens Exams group, labeled `Offer: Acuvue - pause 2026-12-31`. Its offer headline is pinned to position 1, and an automatic rule pauses it on 12/31 (LAUNCH.md Step 5). The regular contact-lens ad keeps running without any offer text.
-  - **Wording:** "rewards", not "save" or "off", because it's a reward paid after purchase. "Get an eye exam, earn rewards" ties the offer to exam bookings.
-  - **No promotion extras:** both discounts have expired, and a reward doesn't fit Google's discount-style promotion format.
-  - **The build script now refuses to generate files** if an expired offer appears anywhere, or if a dated offer is put in an always-on ad.
-  - **Not used, but available:** "Use your 2026 vision benefits: 30% off an additional complete pair" (ends 12/31/2026; certain designers excluded; second pair not valid with vision plans). December is when people rush to use benefits before they reset, so it could boost the Vision Insurance group. Say the word and I'll add it the same way.
+  - **How the two offers run:** as a separate ad in **Eye Exams - General**, labeled `Offer: Frames 50% + $99 pair`.
+    - One of the two offer headlines is pinned to position 1, so every version of the ad leads with an offer.
+    - The fine print is pinned to description 1: "Excludes vision plans & some brands. $99 pair: select frames, single vision."
+    - The regular exam ad keeps running beside it, with no offer text.
+  - **Not in the insurance, DMV, contact lens or kids ads:** both offers exclude vision plans, which would clash with the insurance message.
+  - **No end date yet**, so the spec has a **re-confirm-by date of 12/31/2026**. After that the build refuses to run until someone confirms the offers are still on. When they end, pause the one labeled ad.
+  - **Website mismatch:** the offers page says both ended 11/30. If a shopper or a Google reviewer checks, that contradicts the ad. Corporate should update the page (email in LAUNCH.md).
+  - **The build script fails** if an expired or unapproved offer (BOGO, ACUVUE) appears anywhere, or if any offer lands in an always-on ad.
 - **Landing page:** `https://www.cohensfashionoptical.com/locations/2933-broadway/` without `#schedule`. I tested it in a browser: `#schedule` does **not** open the booking form when the page loads. It only works when someone taps a button, so it adds nothing and can interfere with click tracking. Visitors tap the "Book Eye Exam" button, which is at the top of the page.
 - **Extras:**
   - 5 sitelinks, which jump to sections of the same page
@@ -127,13 +131,12 @@ The website still loads the retired Universal Analytics tag (`UA-58777000-1`), w
 
 ## 9. Website fixes to ask corporate for
 1. Make `…/2933-broadway/#schedule` **open the scheduler on load**. Ads could then land people straight on the booking form, which usually lifts bookings noticeably.
-2. Replace the **expired BOGO** on the location page with the current Acuvue reward (and the vision-benefits offer, if it applies to this store).
+2. Replace the **expired BOGO** on the location page with the 50% frames and $99 pair offers, and update their end dates on /offers/ (it still says 11/30/2026).
 3. Add the Google Ads booking conversion (§8).
 4. Approve the Google Ads link request for the 2933 Broadway Business Profile, and send the owner-uploaded photos.
 
 ## 10. Open questions for you
-1. **Participation:** the offers say "participating locations / provider". Confirm 2933 Broadway participates in the Acuvue reward.
-2. **Vision-benefits offer:** add the 30% off additional pair offer for December? (see §6)
-3. **Photos:** more real photos of the store, exam room and staff (see the image notes in LAUNCH.md).
+1. **Offer end dates:** when do the 50% frames and $99 pair offers end? Until I hear, I'll re-confirm with you by 12/31.
+2. **Photos:** more real photos of the store, exam room and staff (see the image notes in LAUNCH.md).
 
 Answered 2026-12-02: all specialty services offered; MV-619 completed in store; corporate controls the Business Profile; advertise on "Cohen's"; three current offers.

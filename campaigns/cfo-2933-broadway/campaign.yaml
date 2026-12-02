@@ -45,22 +45,28 @@ business:
       ends: "2026-10-31"
       match: "BOGO|buy one|second pair|2nd pair"
       use_in_ads: false   # EXPIRED per the page's own disclaimer; still displayed on the site
-    # Offers named by the owner; fine print from https://www.cohensfashionoptical.com/offers/ (read 2026-12-02)
+    # Fine print from https://www.cohensfashionoptical.com/offers/ (read 2026-12-02).
+    # The site says the first two ended 11/30/2026; the owner confirmed on 2026-12-02 they are still running.
     - name: "50% off frames with lens purchase"
-      ends: "2026-11-30"
+      ends: null
+      website_says_ends: "2026-11-30"
+      owner_confirmed: "2026-12-02"
+      review_by: "2026-12-31"   # re-confirm with the store by this date or the build fails
       terms: "Valid with lens purchase. Certain brands excluded. Not valid with other offers, discounts or vision plans. Participating locations."
-      use_in_ads: false   # expired
+      use_in_ads: true
       match: "50% off frames|frames with lens"
     - name: "$99 complete pair of glasses"
-      ends: "2026-11-30"
+      ends: null
+      website_says_ends: "2026-11-30"
+      owner_confirmed: "2026-12-02"
+      review_by: "2026-12-31"
       terms: "Select frames with clear plastic single vision lenses +/-4 sph, 2 cyl. Not valid with other offers, sales or vision plans."
-      use_in_ads: false   # expired
+      use_in_ads: true
       match: "\\$99|complete pairs?"
     - name: "Save up to $250 on ACUVUE contact lenses"
       ends: "2026-12-31"
-      terms: "A reward (not an instant discount). Amount depends on ACUVUE product, quantity and new-wearer status. Must get an eye exam and purchase from a participating provider. Original receipt required. Terms: acuvue.com/rewardsTerms"
-      use_in_ads: true
-      match: "acuvue rewards?|\\$250"
+      use_in_ads: false   # owner: don't advertise
+      match: "acuvue"
 
 campaign:
   name: "CFO 2933 Bway | Search | Eye Exams"
@@ -145,6 +151,32 @@ ad_groups:
         - "We accept 35+ vision & health plans, incl. EyeMed, Davis Vision, Aetna, 1199 & DC37."
         - "Same-day service on most single-vision glasses, made in our in-house lens lab."
         - "Open Mon-Sat. Walk-ins welcome. English, Spanish & Russian spoken. Book your visit."
+    offer_ads:
+      - offers: ["50% off frames with lens purchase", "$99 complete pair of glasses"]
+        label: "Offer: Frames 50% + $99 pair"
+        pinned_position_1: ["50% Off Frames With Lenses", "$99 Complete Pair of Glasses"]
+        pinned_description_1: "Excludes vision plans & some brands. $99 pair: select frames, single vision."
+        headlines:
+          - "50% Off Frames With Lenses"
+          - "$99 Complete Pair of Glasses"
+          - "Eye Exams at Broadway & 114th"
+          - "Book Your Eye Exam Online"
+          - "On-Site Optometrists"
+          - "Comprehensive Eye Exams"
+          - "Need New Glasses?"
+          - "Same-Day Glasses Available"
+          - "In-House Lens Lab"
+          - "Cohen's Fashion Optical"
+          - "Morningside Heights Eye Exams"
+          - "Walk-Ins Welcome"
+          - "See Today's Openings"
+          - "Open Monday Through Saturday"
+          - "Glasses & Contacts Exams"
+        descriptions:
+          - "Excludes vision plans & some brands. $99 pair: select frames, single vision."
+          - "Get your eye exam, then save on frames with lens purchase. See store for details."
+          - "Comprehensive eye exams by our on-site optometrists at 2933 Broadway. Book online today."
+          - "Same-day service on most single-vision glasses, made in our in-house lens lab."
 
   - name: "Contact Lens Exams"
     status: Enabled
@@ -164,8 +196,6 @@ ad_groups:
       - "\"multifocal contacts\""
       - "\"colored contacts prescription\""
       - "\"new contact lenses\""
-      - "\"acuvue contacts near me\""
-      - "\"acuvue contact lenses\""
     negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"solution\"", "\"case\"", "\"halloween\"", "\"costume\"", "\"cosplay\""]
     ad:
       headlines:
@@ -189,31 +219,6 @@ ad_groups:
         - "Bifocal and multifocal contact lenses available. Clear and color options, too."
         - "We accept EyeMed, Davis Vision, Aetna, Spectera, Superior Vision & 30+ more plans."
         - "At 2933 Broadway at W 114th St. Open Mon-Sat. Book online, call, or walk in."
-    offer_ads:
-      - offer: "Save up to $250 on ACUVUE contact lenses"
-        label: "Offer: Acuvue - pause 2026-12-31"
-        pinned_position_1: ["Up to $250 Acuvue Rewards", "Acuvue Rewards Through Dec 31"]
-        headlines:
-          - "Up to $250 Acuvue Rewards"
-          - "Acuvue Rewards Through Dec 31"
-          - "Get an Eye Exam, Earn Rewards"
-          - "Contact Lens Exams & Fittings"
-          - "Book a Contact Lens Exam"
-          - "On-Site Optometrists"
-          - "35+ Insurance Plans Accepted"
-          - "EyeMed & Davis Vision Accepted"
-          - "Eye Exams at Broadway & 114th"
-          - "Cohen's Fashion Optical"
-          - "See Today's Openings"
-          - "Walk-Ins Welcome"
-          - "Daily, Weekly & Monthly Lenses"
-          - "Bifocal & Multifocal Contacts"
-          - "Book Your Exam Online"
-        descriptions:
-          - "Get a contact lens exam and buy Acuvue lenses here to earn up to $250 in rewards."
-          - "Reward varies by product, quantity & new-wearer status. Receipt required. Ends 12/31/26."
-          - "Contact lens exams and fittings by on-site optometrists. Daily, biweekly & monthly lenses."
-          - "We accept EyeMed, Davis Vision, Aetna, Spectera, Superior Vision & 30+ more plans."
 
   - name: "Vision Insurance"
     status: Enabled
@@ -489,7 +494,7 @@ assets:
     phone: "(212) 662-0400"
     conversion: "Calls from ads (60+ seconds)"
     schedule: { Mon-Fri: ["10:00", "17:45"], Saturday: ["10:00", "16:45"] }
-  promotions: []   # none: both discounts expired 11/30; Acuvue is a reward, not an instant discount
+  promotions: []   # offers run as a labeled ad (Eye Exams - General) so the fine print travels with them
   location: "Corporate controls the Business Profile: send a link request from Google Ads for them to approve (see LAUNCH.md Step 2)"
   images:
     - { file: "images/storefront-landscape-1.91x1.jpg", source: "location page storefront photo, cropped", size: "1070x560" }

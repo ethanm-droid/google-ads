@@ -56,7 +56,7 @@ def parse_kw(raw):
     return raw, "Broad"
 
 
-def emit_ad(rows, r, camp_name, name, ag, ad, url, H, HP, D):
+def emit_ad(rows, r, camp_name, name, ag, ad, url, H, HP, D, DP):
     """Validate one responsive search ad and append its CSV row."""
     label = ad.get("label", "")
     tag = name + (f" / {label}" if label else "")
@@ -88,8 +88,13 @@ def emit_ad(rows, r, camp_name, name, ag, ad, url, H, HP, D):
         r[k] = v
         if v in pins:
             r[kp] = "1"
-    for k, v in zip(D, ds):
+    dpin = ad.get("pinned_description_1")
+    if dpin and dpin not in ds:
+        errors.append(f"[{tag}] pinned description not in descriptions: {dpin!r}")
+    for k, kp, v in zip(D, DP, ds):
         r[k] = v
+        if v == dpin:
+            r[kp] = "1"
     rows.append(r)
 
 
@@ -110,8 +115,9 @@ def main(camp_dir: Path):
             evergreen_copy += ag["ad"]["headlines"] + ag["ad"]["descriptions"]
         for oa in ag.get("offer_ads", []):
             offer_copy += oa["headlines"] + oa["descriptions"]
-            if oa["offer"] not in offers:
-                errors.append(f"[{ag['name']}] offer ad references unknown offer {oa['offer']!r}")
+            for o in oa.get("offers") or [oa.get("offer")]:
+                if o not in offers:
+                    errors.append(f"[{ag['name']}] offer ad references unknown offer {o!r}")
     all_copy = evergreen_copy + offer_copy
     for m in re.finditer(r"(\d+)\+ (?:vision & health |insurance |more )?plans", " ".join(all_copy), re.I):
         if int(m.group(1)) > n_plans:
@@ -121,29 +127,38 @@ def main(camp_dir: Path):
             errors.append(f"VSP is not an accepted plan but appears in copy: {text!r}")
     today = dt.date.today()
     for offer in offers.values():
-        pat = offer.get("match") or re.escape(offer["name"])
-        if offer.get("ends") is None:
-            if offer.get("use_in_ads"):
-                warnings.append(f"Offer '{offer['name']}' has no end date / fine print on file; confirm before launch")
+        nm = offer["name"]
+        pat = offer.get("match") or re.escape(nm)
+        in_any = [t for t in all_copy if re.search(pat, t, re.I)]
+        if any(re.search(pat, t, re.I) for t in evergreen_copy):
+            errors.append(f"Offer '{nm}' is in an evergreen ad; offers belong in labeled offer_ads")
+        if not offer.get("use_in_ads"):
+            notes.append(f"Offer '{nm}' is not approved for ads")
+            if in_any:
+                errors.append(f"Offer '{nm}' is not approved for ads but appears in copy: {in_any[0]!r}")
             continue
-        ends = dt.date.fromisoformat(str(offer["ends"]))
-        if ends < today:
-            notes.append(f"Offer '{offer['name']}' ended {ends}; it must not appear in ads")
-            if any(re.search(pat, t, re.I) for t in all_copy):
-                errors.append(f"Expired offer '{offer['name']}' is referenced in ad copy")
-        elif offer.get("use_in_ads"):
-            notes.append(f"Offer '{offer['name']}' active until {ends} ({(ends - today).days} days left)")
-        # dated offers belong only in offer_ads (paused on the end date), never in evergreen ads
-        for t in evergreen_copy:
-            if re.search(pat, t, re.I):
-                errors.append(f"Dated offer '{offer['name']}' is in an evergreen ad; move it to offer_ads: {t!r}")
+        ends = dt.date.fromisoformat(str(offer["ends"])) if offer.get("ends") else None
+        review = dt.date.fromisoformat(str(offer["review_by"])) if offer.get("review_by") else None
+        if ends and ends < today:
+            errors.append(f"Offer '{nm}' ended {ends} but is still marked use_in_ads")
+        elif ends:
+            notes.append(f"Offer '{nm}' runs until {ends} ({(ends - today).days} days left)")
+        elif review and review < today:
+            errors.append(f"Offer '{nm}' has no end date and its review_by date {review} has passed; re-confirm with the store")
+        elif review:
+            notes.append(f"Offer '{nm}' has no end date; owner confirmed {offer.get('owner_confirmed')}, re-confirm by {review}")
+        else:
+            warnings.append(f"Offer '{nm}' has no end date or review_by date")
+        if offer.get("website_says_ends"):
+            warnings.append(f"Offer '{nm}': website still says it ended {offer['website_says_ends']}; ask corporate to update /offers/")
 
     # ---- editor import CSV ----
     H = [f"Headline {i}" for i in range(1, 16)]
     HP = [f"Headline {i} position" for i in range(1, 16)]
     D = [f"Description {i}" for i in range(1, 5)]
+    DP = [f"Description {i} position" for i in range(1, 5)]
     header = ["Campaign", "Ad group", "Ad Group Status", "Keyword", "Criterion Type",
-              "Ad type", *H, *HP, *D, "Path 1", "Path 2", "Final URL", "Status", "Labels"]
+              "Ad type", *H, *HP, *D, *DP, "Path 1", "Path 2", "Final URL", "Status", "Labels"]
     rows = []
     blank = lambda: {k: "" for k in header}
     ads_by_group = {ag["name"]: ag.get("ad") for ag in spec["ad_groups"]}
@@ -174,7 +189,7 @@ def main(camp_dir: Path):
             warnings.append(f"[{name}] has no ad yet (ad group is {ag['status']})")
             continue
         for one in [ad] + ag.get("offer_ads", []):
-            emit_ad(rows, blank(), camp["name"], name, ag, one, url, H, HP, D)
+            emit_ad(rows, blank(), camp["name"], name, ag, one, url, H, HP, D, DP)
             ad_count += 1
 
     with open(out / "editor_import.csv", "w", newline="", encoding="utf-8-sig") as f:
