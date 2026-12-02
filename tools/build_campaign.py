@@ -78,10 +78,15 @@ def main(camp_dir: Path):
             errors.append(f"VSP is not an accepted plan but appears in copy: {text!r}")
     today = dt.date.today()
     for offer in biz.get("offers", []):
+        if offer.get("ends") is None:
+            if offer.get("use_in_ads"):
+                warnings.append(f"Offer '{offer['name']}' has no end date / fine print on file; confirm before launch")
+            continue
         ends = dt.date.fromisoformat(str(offer["ends"]))
         if ends < today:
             notes.append(f"Offer '{offer['name']}' ended {ends}; it must not appear in ads")
-            if any(re.search(r"BOGO|buy one|50% off", t, re.I) for t in all_copy):
+            pat = offer.get("match") or re.escape(offer["name"])
+            if any(re.search(pat, t, re.I) for t in all_copy):
                 errors.append(f"Expired offer '{offer['name']}' is referenced in ad copy")
 
     # ---- editor import CSV ----
@@ -110,6 +115,9 @@ def main(camp_dir: Path):
             kw_count += 1
         for raw in ag.get("negatives", []):
             text, mt = parse_kw(raw)
+            for kraw in ag["keywords"]:
+                if f" {text.lower()} " in f" {parse_kw(kraw)[0].lower()} ":
+                    errors.append(f"[{name}] ad-group negative {raw} blocks its own keyword {kraw}")
             r = blank(); r.update({"Campaign": camp["name"], "Ad group": name, "Keyword": text, "Criterion Type": f"Negative {mt}"}); rows.append(r)
         ad = ag.get("ad") or (ads_by_group.get(ag.get("ad_copy_from")) if ag.get("ad_copy_from") else None)
         if not ad:
@@ -183,7 +191,19 @@ def main(camp_dir: Path):
     c = a["call"]
     md += ["\n## Call asset\n", f"- Phone: {c['phone']} (United States)", f"- Conversion action: {c['conversion']}",
            "- Schedule: " + "; ".join(f"{k} {v[0]}-{v[1]}" for k, v in c["schedule"].items())]
-    md += ["\n## Location asset\n", f"- {a['location']}", "\n## Image assets\n", f"- {a['images']}"]
+    if a.get("promotions"):
+        md += ["\n## Promotions (Assets > + > Promotion; occasion: none)\n",
+               "| Promotion type | Discount | Item (max 20) | Final URL |", "|---|---|---|---|"]
+        for pr in a["promotions"]:
+            if len(pr["item"]) > 20:
+                errors.append(f"promotion item too long ({len(pr['item'])}/20): {pr['item']!r}")
+            md.append(f"| {pr['type']} | {pr['discount']} | {pr['item']} | {pr['url']} |")
+    md += ["\n## Location asset\n", f"- {a['location']}", "\n## Image assets\n"]
+    for img in a["images"]:
+        f = camp_dir / img["file"]
+        if not f.exists():
+            errors.append(f"image missing: {img['file']}")
+        md.append(f"- `{img['file']}` ({img['size']}): {img['source']}")
     (out / "assets.md").write_text("\n".join(md) + "\n")
 
     report = ["VALIDATION REPORT", f"generated {dt.datetime.now():%Y-%m-%d %H:%M}", ""]

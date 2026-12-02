@@ -1,8 +1,10 @@
 VALIDATION REPORT
-generated 2026-12-02 17:35
+generated 2026-12-02 18:21
 
-WARNING [Specialty Eye Care (PAUSED - confirm services)] has no ad yet (ad group is Paused)
+WARNING Offer '50% off frames with lens purchase' has no end date / fine print on file; confirm before launch
+WARNING Offer '$99 complete pair of glasses' has no end date / fine print on file; confirm before launch
+WARNING Offer 'Save up to $250 on ACUVUE contact lenses' has no end date / fine print on file; confirm before launch
 OK      Insurance plans listed on the page: 36
 OK      Offer 'BOGO 50% off eyeglasses' ended 2026-10-31; it must not appear in ads
-OK      editor_import.csv: 7 ad groups, 115 keywords
+OK      editor_import.csv: 8 ad groups, 136 keywords
 OK      campaign_negatives.txt: 96 negatives

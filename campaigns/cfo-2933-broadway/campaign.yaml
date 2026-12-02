@@ -38,11 +38,26 @@ business:
     same_day: "Same-day service on most single-vision prescriptions (page)"
     in_house_lab: "In-house lab (owner)"
     walk_ins: "Call or visit in person (page) + walk-ins welcome (owner)"
-    dmv: "DMV vision tests (owner) — MV-619 wording pending owner confirmation"
+    dmv: "DMV vision tests incl. MV-619 Eye Test Report (owner confirmed 2026-12-02)"
+    specialty: "Dry eye, red/pink eye & infections, eye allergies, diabetic eye exams, glaucoma/eye-pressure checks, myopia control, kids' exams (owner confirmed 2026-12-02)"
   offers:
     - name: "BOGO 50% off eyeglasses"
       ends: "2026-10-31"
+      match: "BOGO|buy one|second pair|2nd pair"
       use_in_ads: false   # EXPIRED per the page's own disclaimer; still displayed on the site
+    # Current offers (owner, 2026-12-02). Fine print + end dates still needed; not yet on the location page.
+    - name: "50% off frames with lens purchase"
+      ends: null
+      use_in_ads: true
+      ad_text: ["50% Off Frames With Lenses"]
+    - name: "$99 complete pair of glasses"
+      ends: null
+      use_in_ads: true
+      ad_text: ["Complete Pairs From $99"]
+    - name: "Save up to $250 on ACUVUE contact lenses"
+      ends: null
+      use_in_ads: true
+      ad_text: ["Save Up to $250 on Acuvue"]   # confirm whether this is a manufacturer rebate
 
 campaign:
   name: "CFO 2933 Bway | Search | Eye Exams"
@@ -102,7 +117,9 @@ ad_groups:
       - "\"optometrist near columbia\""
       - "\"eye doctor 10025\""
       - "\"eye doctor 10027\""
-    negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"contact\"", "\"contacts\"", "\"dmv\"", "\"insurance\""]
+    negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"contact\"", "\"contacts\"", "\"dmv\"", "\"insurance\"",
+      "\"kids\"", "\"kid\"", "\"child\"", "\"children\"", "\"children's\"", "\"childrens\"", "\"pediatric\"", "\"myopia\"",
+      "\"dry eye\"", "\"pink eye\"", "\"red eye\"", "\"infection\"", "\"allergy\"", "\"allergies\"", "\"diabetic\"", "\"glaucoma\"", "\"pressure\""]
     ad:
       headlines:
         - "Eye Exams at Broadway & 114th"
@@ -118,8 +135,8 @@ ad_groups:
         - "Morningside Heights Eye Exams"
         - "Walk-Ins Welcome"
         - "See Today's Openings"
-        - "Open Monday Through Saturday"
-        - "Glasses & Contacts Exams"
+        - "50% Off Frames With Lenses"
+        - "Complete Pairs From $99"
       descriptions:
         - "Comprehensive eye exams by our on-site optometrists at 2933 Broadway. Book online today."
         - "We accept 35+ vision & health plans, incl. EyeMed, Davis Vision, Aetna, 1199 & DC37."
@@ -144,6 +161,8 @@ ad_groups:
       - "\"multifocal contacts\""
       - "\"colored contacts prescription\""
       - "\"new contact lenses\""
+      - "\"acuvue contacts near me\""
+      - "\"acuvue contact lenses\""
     negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"solution\"", "\"case\"", "\"halloween\"", "\"costume\"", "\"cosplay\""]
     ad:
       headlines:
@@ -160,7 +179,7 @@ ad_groups:
         - "Book Your Exam Online"
         - "See Today's Openings"
         - "Walk-Ins Welcome"
-        - "New Contact Lens Prescription"
+        - "Save Up to $250 on Acuvue"
         - "Morningside Heights Optometry"
       descriptions:
         - "Contact lens exams and fittings by on-site optometrists. Daily, biweekly & monthly lenses."
@@ -297,28 +316,98 @@ ad_groups:
         - "Walk-Ins Welcome"
         - "Open Monday Through Saturday"
         - "Morningside Heights Location"
+        - "50% Off Frames With Lenses"
+        - "Complete Pairs From $99"
+        - "Save Up to $250 on Acuvue"
       descriptions:
         - "Cohen's Fashion Optical at 2933 Broadway at W 114th St. Book your eye exam online."
         - "Comprehensive and contact lens exams by on-site optometrists. Open Mon-Sat."
         - "We accept 35+ vision & health plans, incl. EyeMed, Davis Vision, Aetna, 1199 & DC37."
         - "Same-day service on most single-vision glasses, made in our in-house lens lab."
 
-  # ---- Paused until confirmed (see PLAN.md "Open questions") ----
-  - name: "Specialty Eye Care (PAUSED - confirm services)"
-    status: Paused
+  - name: "Medical Eye Care"
+    status: Enabled
     path: ["Eye-Care", "Broadway-114th"]
     keywords:
       - "\"dry eye doctor\""
       - "\"dry eye treatment\""
+      - "\"dry eye specialist\""
       - "\"pink eye doctor\""
       - "\"red eye doctor\""
       - "\"eye infection doctor\""
       - "\"eye allergy doctor\""
+      - "\"itchy eyes doctor\""
       - "\"diabetic eye exam\""
       - "\"glaucoma test\""
+      - "\"glaucoma screening\""
+      - "\"glaucoma check\""
       - "\"eye pressure test\""
-    negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"home remedy\"", "\"remedies\"", "\"drops\"", "\"contagious\"", "\"symptoms\""]
-    ad: null   # written after you confirm which of these services this location offers
+      - "\"eye pressure check\""
+    negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"home remedy\"", "\"remedies\"", "\"drops\"", "\"contagious\"", "\"symptoms\"", "\"kids\"", "\"child\"", "\"children\""]
+    ad:
+      headlines:
+        - "Dry Eye Evaluation & Care"
+        - "Red or Irritated Eyes?"
+        - "Pink Eye & Eye Infections"
+        - "Eye Allergy Care"
+        - "Diabetic Eye Exams"
+        - "Glaucoma & Eye Pressure Checks"
+        - "Medical Eye Care Visits"
+        - "On-Site Optometrists"
+        - "Book Your Eye Exam Online"
+        - "Eye Exams at Broadway & 114th"
+        - "35+ Insurance Plans Accepted"
+        - "Walk-Ins Welcome"
+        - "See Today's Openings"
+        - "Cohen's Fashion Optical"
+        - "Open Monday Through Saturday"
+      descriptions:
+        - "Dry eye, red or irritated eyes, eye infections and allergies seen by on-site optometrists."
+        - "Diabetic eye exams and glaucoma and eye pressure checks at 2933 Broadway at W 114th St."
+        - "Book online or walk in Mon-Sat. We accept 35+ vision & health plans. Call to check yours."
+        - "English, Spanish & Russian spoken. See today's open appointment times online."
+
+  - name: "Kids Eye Exams & Myopia Control"
+    status: Enabled
+    path: ["Kids", "Eye-Exams"]
+    keywords:
+      - "\"kids eye exam\""
+      - "\"kids eye doctor\""
+      - "\"children's eye exam\""
+      - "\"childrens eye exam\""
+      - "\"children's eye doctor\""
+      - "\"pediatric eye exam\""
+      - "\"pediatric optometrist\""
+      - "\"eye exam for kids\""
+      - "\"eye exam for child\""
+      - "\"school eye exam\""
+      - "\"myopia control\""
+      - "\"myopia management\""
+      - "\"myopia control for kids\""
+      - "\"nearsighted child\""
+    negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"symptoms\"", "\"causes\"", "\"study\"", "\"research\""]
+    ad:
+      headlines:
+        - "Kids' Eye Exams"
+        - "Eye Exams for Children"
+        - "Myopia Control for Kids"
+        - "Myopia Management"
+        - "Family Eye Exams"
+        - "On-Site Optometrists"
+        - "Book Your Eye Exam Online"
+        - "Eye Exams at Broadway & 114th"
+        - "35+ Insurance Plans Accepted"
+        - "Walk-Ins Welcome"
+        - "See Today's Openings"
+        - "Cohen's Fashion Optical"
+        - "Open Monday Through Saturday"
+        - "Same-Day Glasses Available"
+        - "Morningside Heights Optometry"
+      descriptions:
+        - "Eye exams for kids by our on-site optometrists. Book a time that works for your family."
+        - "Ask our optometrists about myopia control options for nearsighted children."
+        - "We accept 35+ vision & health plans, incl. EyeMed, Davis Vision, Aetna, 1199 & DC37."
+        - "At 2933 Broadway at W 114th St. Open Mon-Sat. Book online, call, or walk in."
 
   - name: "Competitor Test (PAUSED - week 3+)"
     status: Paused
@@ -375,5 +464,10 @@ assets:
     phone: "(212) 662-0400"
     conversion: "Calls from ads (60+ seconds)"
     schedule: { Mon-Fri: ["10:00", "17:45"], Saturday: ["10:00", "16:45"] }
-  location: "Link the store's Google Business Profile (2933 Broadway)"
-  images: "Owner to supply 3-5 photos: storefront, exam room, optometrist with patient (square + landscape)"
+  promotions:   # add start/end dates once corporate confirms fine print
+    - { type: "Percent off", discount: "50%", item: "Frames With Lenses", url: "https://www.cohensfashionoptical.com/locations/2933-broadway/" }
+    - { type: "Up to monetary discount", discount: "$250", item: "Acuvue Contacts", url: "https://www.cohensfashionoptical.com/locations/2933-broadway/" }
+  location: "Corporate controls the Business Profile: send a link request from Google Ads for them to approve (see LAUNCH.md Step 2)"
+  images:
+    - { file: "images/storefront-landscape-1.91x1.jpg", source: "location page storefront photo, cropped", size: "1070x560" }
+    - { file: "images/storefront-square-1x1.jpg", source: "location page storefront photo, cropped", size: "560x560" }

@@ -23,7 +23,7 @@
 - Ad copy uses "Broadway & 114th St". New Yorkers navigate by cross street, and it fits a 30-character headline.
 - The ads don't say "Columbia University" so they don't imply an affiliation, but one keyword ("optometrist near columbia") still targets those searches.
 
-## 2. Structure: one Search campaign, seven ad groups
+## 2. Structure: one Search campaign, eight ad groups
 
 | Ad group | Status | Why |
 |---|---|---|
@@ -31,8 +31,9 @@
 | Contact Lens Exams | **On** | Priority service; the page lists bifocal/multifocal and color lenses |
 | Vision Insurance | **On** | Searches like "1199 eye doctor" and "EyeMed optometrist" are close to booking, and this store takes 36 plans |
 | DMV Vision Test | **On** | Owner priority; cheap, specific searches |
-| Brand - Cohen's 114th St | **On** | Cheap clicks; sends people searching "Cohen's" to *this* store |
-| Specialty Eye Care | Paused | Waiting for you to confirm which medical services this location offers |
+| Brand - Cohen's 114th St | **On** | Cheap clicks; sends people searching "Cohen's" to *this* store (confirmed: corporate doesn't run brand ads) |
+| Medical Eye Care | **On** | Dry eye, red/pink eye and infections, eye allergies, diabetic eye exams, glaucoma/eye-pressure checks (confirmed) |
+| Kids Eye Exams & Myopia Control | **On** | Kids' exams and myopia control (confirmed) |
 | Competitor Test | Paused | Turn on in week 3+ if budget is left over (see §4) |
 
 Frames and sunglasses get no ad group, because you said they're low priority. "Same-day glasses" and "in-house lab" appear as selling points in the exam ads instead.
@@ -61,7 +62,7 @@ You suggested about 1 km. I went slightly bigger, for these reasons:
 | **LensCrafters** | Same as Warby Parker | Big chain with brand loyalty; test "lenscrafters eye exam" only |
 | Millenia, Fabulous, Harlem VistaSite, Benjamin, Angel Eyes | **Blocked, never bid** | Tiny search volume for their names, and bidding on small neighbors' names gains nothing. Blocking stops stray matches. |
 | Costco, Walmart, Target, America's Best, Pearle, Visionworks, Zenni, 1-800 Contacts… | **Blocked** | Price shoppers and online buyers, not local exam bookings |
-| **Cohen's (your own brand)** | **Bid** (Brand ad group) | Cheap; keeps competitors off your name. ⚠ If Cohen's corporate runs its own brand ads, tell me: we'd be bidding against ourselves. |
+| **Cohen's (your own brand)** | **Bid** (Brand ad group) | Cheap; keeps competitors off your name. Confirmed: no corporate brand ads to collide with. |
 
 Competitor names are only ever used as **keywords**, never in ad text (trademark policy).
 
@@ -77,7 +78,13 @@ Competitor names are only ever used as **keywords**, never in ad text (trademark
   - "same-day service on *most single-vision* prescriptions" (the page's exact limit)
   - in-house lab, walk-ins and DMV (from you)
   - English, Spanish and Russian (page)
-- **The BOGO offer is NOT used:** its fine print on the page says it ended **10/31/2026**. If there's a current offer, send it and I'll add a promotion asset.
+- **The BOGO offer is NOT used:** its fine print on the page says it ended **10/31/2026**.
+- **Current offers (from you):** these are in the ads as headlines and promotion extras.
+  - "50% Off Frames With Lenses"
+  - "Complete Pairs From $99"
+  - "Save Up to $250 on Acuvue"
+
+  The wording is cautious ("from", "up to", "with lenses") because the fine print isn't on file yet. None of the three is on the location page, which still shows the expired BOGO. Ads promoting offers that aren't on the landing page risk review problems and confuse visitors, so corporate should update the page's offer block.
 - **Landing page:** `https://www.cohensfashionoptical.com/locations/2933-broadway/` without `#schedule`. I tested it in a browser: `#schedule` does **not** open the booking form when the page loads. It only works when someone taps a button, so it adds nothing and can interfere with click tracking. Visitors tap the "Book Eye Exam" button, which is at the top of the page.
 - **Extras:**
   - 5 sitelinks, which jump to sections of the same page
@@ -105,7 +112,7 @@ Competitor names are only ever used as **keywords**, never in ad text (trademark
 | Conversion | Primary? | Setup | Needs |
 |---|---|---|---|
 | Calls from ads, 60+ sec | ✅ | Call asset, Google forwarding number | Nothing extra |
-| Get directions / map clicks | ✅ (walk-in proxy) | Automatic once Business Profile is linked | Business Profile access |
+| Get directions / map clicks | ✅ (walk-in proxy) | Automatic once the Business Profile is linked | **Corporate approves the link request** |
 | Website bookings (scheduler) | ✅ | Google Ads conversion tag fired by **Cohen's corporate** Google Tag Manager (`GTM-PTDHRPD`) when a store-228 booking completes | Corporate web team (email template in LAUNCH.md) |
 | Bookings tagged `utm_source=google` | Backup | Final URL suffix adds UTMs; the site already captures UTMs into the scheduler | Monthly count from the scheduler system |
 
@@ -113,13 +120,12 @@ The website still loads the retired Universal Analytics tag (`UA-58777000-1`), w
 
 ## 9. Website fixes to ask corporate for
 1. Make `…/2933-broadway/#schedule` **open the scheduler on load**. Ads could then land people straight on the booking form, which usually lifts bookings noticeably.
-2. Remove the **expired BOGO** offer from the page.
+2. Replace the **expired BOGO** offer on the page with the 3 current offers and their fine print.
 3. Add the Google Ads booking conversion (§8).
+4. Approve the Google Ads link request for the 2933 Broadway Business Profile, and send the owner-uploaded photos.
 
 ## 10. Open questions for you
-1. **Specialty care:** which does this location offer? Dry eye, red/pink eye and infections, eye allergies, diabetic eye exams, glaucoma/eye-pressure checks, myopia control, kids' exams?
-2. **DMV:** does the store complete the NY DMV **MV-619 Eye Test Report**? The ad copy says so. If not, I'll reword it.
-3. **Business Profile and website:** who controls the Business Profile for 2933 Broadway and the website tag manager, you or Cohen's corporate?
-4. **Brand ads:** does corporate already run Google Ads on "Cohen's"?
-5. **Current offer:** is there one to replace the expired BOGO?
-6. **Photos:** 3–5 of the store, exam room and staff for image assets.
+1. **Offer fine print:** end dates and terms for the 3 offers. Is "$99" a specific package (select frames, single-vision lenses)? Is the Acuvue saving a manufacturer rebate? If it is, the ads must say "rebate".
+2. **Photos:** more real photos of the store, exam room and staff (see the image notes in LAUNCH.md).
+
+Answered 2026-12-02: all specialty services offered; MV-619 completed in store; corporate controls the Business Profile; advertise on "Cohen's"; three current offers.
