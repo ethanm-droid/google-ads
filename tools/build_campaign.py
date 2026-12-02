@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Validate a campaign.yaml and generate Google Ads Editor import files.
+
+Usage:  python3 tools/build_campaign.py campaigns/cfo-2933-broadway
+
+Writes into <campaign dir>/build/:
+  editor_import.csv        ad groups, keywords, ad-group negatives, responsive search ads
+  campaign_negatives.txt   paste into a shared negative keyword list
+  assets.md                sitelinks / callouts / snippets / call asset, ready to copy
+  validation_report.txt    every check that ran; the script exits 1 on any ERROR
+"""
+import csv
+import datetime as dt
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+LIMITS = {
+    "headline": 30, "description": 90, "path": 15, "keyword": 80,
+    "sitelink_text": 25, "sitelink_desc": 35, "callout": 25, "snippet_value": 25,
+}
+PHONE_RE = re.compile(r"\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}")
+SUPERLATIVES = re.compile(r"\b(best|#1|number one|top[- ]rated|cheapest|lowest price|guaranteed)\b", re.I)
+
+errors, warnings, notes = [], [], []
+
+
+def check_len(kind, text, where):
+    n = len(text)
+    if n > LIMITS[kind]:
+        errors.append(f"{where}: {kind} too long ({n}/{LIMITS[kind]}): {text!r}")
+    return n
+
+
+def check_copy(text, where, is_headline=False):
+    if PHONE_RE.search(text):
+        errors.append(f"{where}: phone numbers are not allowed in ad text (use the call asset): {text!r}")
+    if is_headline and "!" in text:
+        errors.append(f"{where}: '!' is not allowed in headlines: {text!r}")
+    if re.search(r"([!?.])\1", text):
+        errors.append(f"{where}: repeated punctuation: {text!r}")
+    if SUPERLATIVES.search(text):
+        warnings.append(f"{where}: unverified superlative needs third-party proof: {text!r}")
+    if re.search(r"\b[A-Z]{5,}\b", text) and not re.search(r"\b(TEMPOE|DC37|32BJ)\b", text):
+        warnings.append(f"{where}: ALL-CAPS word may be flagged for excessive capitalization: {text!r}")
+
+
+def parse_kw(raw):
+    raw = raw.strip()
+    if raw.startswith("[") and raw.endswith("]"):
+        return raw[1:-1], "Exact"
+    if raw.startswith('"') and raw.endswith('"'):
+        return raw[1:-1], "Phrase"
+    return raw, "Broad"
+
+
+def main(camp_dir: Path):
+    spec = yaml.safe_load((camp_dir / "campaign.yaml").read_text())
+    biz, camp = spec["business"], spec["campaign"]
+    url = biz["landing_page"]
+    out = camp_dir / "build"
+    out.mkdir(exist_ok=True)
+
+    # ---- claim checks against business facts ----
+    n_plans = len(biz["insurance_accepted"])
+    notes.append(f"Insurance plans listed on the page: {n_plans}")
+    all_copy = []
+    for ag in spec["ad_groups"]:
+        if ag.get("ad"):
+            all_copy += ag["ad"]["headlines"] + ag["ad"]["descriptions"]
+    for m in re.finditer(r"(\d+)\+ (?:vision & health |insurance |more )?plans", " ".join(all_copy), re.I):
+        if int(m.group(1)) > n_plans:
+            errors.append(f"Claim '{m.group(0)}' exceeds the {n_plans} plans listed")
+    for text in all_copy:
+        if re.search(r"\bVSP\b", text):
+            errors.append(f"VSP is not an accepted plan but appears in copy: {text!r}")
+    today = dt.date.today()
+    for offer in biz.get("offers", []):
+        ends = dt.date.fromisoformat(str(offer["ends"]))
+        if ends < today:
+            notes.append(f"Offer '{offer['name']}' ended {ends}; it must not appear in ads")
+            if any(re.search(r"BOGO|buy one|50% off", t, re.I) for t in all_copy):
+                errors.append(f"Expired offer '{offer['name']}' is referenced in ad copy")
+
+    # ---- editor import CSV ----
+    H = [f"Headline {i}" for i in range(1, 16)]
+    D = [f"Description {i}" for i in range(1, 5)]
+    header = ["Campaign", "Ad group", "Ad Group Status", "Keyword", "Criterion Type",
+              "Ad type", *H, *D, "Path 1", "Path 2", "Final URL", "Status"]
+    rows = []
+    blank = lambda: {k: "" for k in header}
+    ads_by_group = {ag["name"]: ag.get("ad") for ag in spec["ad_groups"]}
+    kw_count = 0
+    for ag in spec["ad_groups"]:
+        name = ag["name"]
+        r = blank(); r.update({"Campaign": camp["name"], "Ad group": name, "Ad Group Status": ag["status"]}); rows.append(r)
+        seen = set()
+        for raw in ag["keywords"]:
+            text, mt = parse_kw(raw)
+            where = f"[{name}] keyword"
+            check_len("keyword", text, where)
+            if len(text.split()) > 10:
+                errors.append(f"{where}: more than 10 words: {text!r}")
+            if (text.lower(), mt) in seen:
+                errors.append(f"{where}: duplicate {mt} keyword {text!r}")
+            seen.add((text.lower(), mt))
+            r = blank(); r.update({"Campaign": camp["name"], "Ad group": name, "Keyword": text, "Criterion Type": mt}); rows.append(r)
+            kw_count += 1
+        for raw in ag.get("negatives", []):
+            text, mt = parse_kw(raw)
+            r = blank(); r.update({"Campaign": camp["name"], "Ad group": name, "Keyword": text, "Criterion Type": f"Negative {mt}"}); rows.append(r)
+        ad = ag.get("ad") or (ads_by_group.get(ag.get("ad_copy_from")) if ag.get("ad_copy_from") else None)
+        if not ad:
+            warnings.append(f"[{name}] has no ad yet (ad group is {ag['status']})")
+            continue
+        hl, ds = ad["headlines"], ad["descriptions"]
+        if not 3 <= len(hl) <= 15:
+            errors.append(f"[{name}] needs 3-15 headlines, has {len(hl)}")
+        if len(hl) < 11:
+            warnings.append(f"[{name}] only {len(hl)} headlines; 11-15 gives better Ad Strength")
+        if not 2 <= len(ds) <= 4:
+            errors.append(f"[{name}] needs 2-4 descriptions, has {len(ds)}")
+        if len({h.lower() for h in hl}) != len(hl):
+            errors.append(f"[{name}] duplicate headlines")
+        for i, h in enumerate(hl, 1):
+            check_len("headline", h, f"[{name}] H{i}"); check_copy(h, f"[{name}] H{i}", True)
+        for i, d in enumerate(ds, 1):
+            check_len("description", d, f"[{name}] D{i}"); check_copy(d, f"[{name}] D{i}")
+        for i, p in enumerate(ag["path"], 1):
+            check_len("path", p, f"[{name}] Path {i}")
+            if " " in p:
+                errors.append(f"[{name}] Path {i} contains spaces: {p!r}")
+        r = blank()
+        r.update({"Campaign": camp["name"], "Ad group": name, "Ad type": "Responsive search ad",
+                  "Path 1": ag["path"][0], "Path 2": ag["path"][1], "Final URL": url, "Status": "Enabled"})
+        for k, v in zip(H, hl): r[k] = v
+        for k, v in zip(D, ds): r[k] = v
+        rows.append(r)
+
+    with open(out / "editor_import.csv", "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=header); w.writeheader(); w.writerows(rows)
+    notes.append(f"editor_import.csv: {len(spec['ad_groups'])} ad groups, {kw_count} keywords")
+
+    # ---- campaign negatives ----
+    neg_lines, seen = [], set()
+    for group, items in spec["negative_keywords"].items():
+        for raw in items:
+            if raw.lower() in seen:
+                warnings.append(f"duplicate campaign negative {raw}")
+            seen.add(raw.lower()); neg_lines.append(raw)
+    # a negative must not block one of our own keywords
+    for ag in spec["ad_groups"]:
+        if ag["status"] != "Enabled":
+            continue
+        for raw in ag["keywords"]:
+            kw = " " + parse_kw(raw)[0].lower() + " "
+            for neg in neg_lines:
+                n = " " + parse_kw(neg)[0].lower() + " "
+                if n in kw:
+                    errors.append(f"campaign negative {neg} blocks keyword {raw} in [{ag['name']}]")
+    (out / "campaign_negatives.txt").write_text("\n".join(neg_lines) + "\n")
+    notes.append(f"campaign_negatives.txt: {len(neg_lines)} negatives")
+
+    # ---- assets ----
+    a = spec["assets"]
+    md = ["# Assets: copy/paste into Google Ads (Campaign > Assets > +)\n", "## Sitelinks\n",
+          "| Link text | Description 1 | Description 2 | Final URL |", "|---|---|---|---|"]
+    for s in a["sitelinks"]:
+        check_len("sitelink_text", s["text"], "sitelink"); check_len("sitelink_desc", s["d1"], "sitelink d1")
+        check_len("sitelink_desc", s["d2"], "sitelink d2")
+        md.append(f"| {s['text']} | {s['d1']} | {s['d2']} | {s['url']} |")
+    md += ["\n## Callouts\n"] + [f"- {c}" for c in a["callouts"]]
+    for c in a["callouts"]:
+        check_len("callout", c, "callout")
+    for sn in a["structured_snippets"]:
+        md += [f"\n## Structured snippet: header \"{sn['header']}\"\n"] + [f"- {v}" for v in sn["values"]]
+        if not 3 <= len(sn["values"]) <= 10:
+            errors.append(f"snippet {sn['header']} needs 3-10 values")
+        for v in sn["values"]:
+            check_len("snippet_value", v, f"snippet {sn['header']}")
+    c = a["call"]
+    md += ["\n## Call asset\n", f"- Phone: {c['phone']} (United States)", f"- Conversion action: {c['conversion']}",
+           "- Schedule: " + "; ".join(f"{k} {v[0]}-{v[1]}" for k, v in c["schedule"].items())]
+    md += ["\n## Location asset\n", f"- {a['location']}", "\n## Image assets\n", f"- {a['images']}"]
+    (out / "assets.md").write_text("\n".join(md) + "\n")
+
+    report = ["VALIDATION REPORT", f"generated {dt.datetime.now():%Y-%m-%d %H:%M}", ""]
+    report += [f"ERROR   {e}" for e in errors] + [f"WARNING {w}" for w in warnings] + [f"OK      {n}" for n in notes]
+    (out / "validation_report.txt").write_text("\n".join(report) + "\n")
+    print("\n".join(report))
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(Path(sys.argv[1] if len(sys.argv) > 1 else "campaigns/cfo-2933-broadway")))

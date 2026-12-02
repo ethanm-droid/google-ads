@@ -1,0 +1,379 @@
+# Single source of truth for the Cohen's Fashion Optical — 2933 Broadway campaign.
+# tools/build_campaign.py validates this file (character limits, policy checks)
+# and generates the Google Ads Editor import files in ./build/.
+# The future API automation reads this same file.
+
+business:
+  name: "Cohen's Fashion Optical"
+  location_label: "Broadway at W 114th St, Morningside Heights"
+  address:
+    street: "2933 Broadway"
+    city: "New York"
+    state: "NY"
+    zip: "10025"
+    country: "US"
+    one_line: "2933 Broadway, New York, NY 10025"
+    cross_street: "at W 114th St (Columbia University campus)"
+  coordinates: { lat: 40.8071871, lng: -73.964856 }   # from the page's Get Directions link
+  phone: "(212) 662-0400"
+  store_id: 228                                        # scheduler.cohensfashionoptical.com/cfo/228
+  landing_page: "https://www.cohensfashionoptical.com/locations/2933-broadway/"
+  hours:
+    Monday:    ["10:00", "18:00"]
+    Tuesday:   ["10:00", "18:00"]
+    Wednesday: ["10:00", "18:00"]
+    Thursday:  ["10:00", "18:00"]
+    Friday:    ["10:00", "18:00"]
+    Saturday:  ["10:00", "17:00"]
+    Sunday:    null
+  languages_spoken: [English, Spanish, Russian]
+  insurance_accepted: [32BJ, Aetna, Affinity, Avesis, Carpenters, Coba, ConEd, Davis Vision, DC37,
+    Emblem Health, EyeMed, Fidelis, GHI, GVS, Health First, Health Plus, HIP, Local 10, Local 100,
+    Local 118, Local 1199, Local 276, Local 3, Local 6, NVA, Optum Health, Spectera, Superior Vision,
+    UFA, UFT, United HealthCare, Americhoice, Oxford, Vision World, WellCare, Metro Plus]
+  payments_accepted: [Affirm, Alphaeon Credit, American Express, Cash, Check, Debit Card, Discover,
+    Master Card, TEMPOE, Visa]
+  # Claims the ad copy is allowed to make (each must be supported by the page or the owner):
+  claims:
+    same_day: "Same-day service on most single-vision prescriptions (page)"
+    in_house_lab: "In-house lab (owner)"
+    walk_ins: "Call or visit in person (page) + walk-ins welcome (owner)"
+    dmv: "DMV vision tests (owner) — MV-619 wording pending owner confirmation"
+  offers:
+    - name: "BOGO 50% off eyeglasses"
+      ends: "2026-10-31"
+      use_in_ads: false   # EXPIRED per the page's own disclaimer; still displayed on the site
+
+campaign:
+  name: "CFO 2933 Bway | Search | Eye Exams"
+  type: Search
+  status_on_import: Paused          # nothing spends until you review and enable
+  daily_budget_usd: 50
+  bidding:
+    phase_1: { strategy: "Maximize clicks", max_cpc_limit_usd: 7.00 }
+    phase_2: { strategy: "Maximize conversions", switch_when: ">= 20 conversions in 30 days" }
+    phase_3: { strategy: "Maximize conversions + target CPA", target_cpa_usd: 45, switch_when: ">= 30 conversions in 30 days" }
+  networks: { google_search: true, search_partners: false, display: false }
+  location:
+    type: radius
+    center: "2933 Broadway, New York, NY 10025"
+    radius_km: 1.5
+    option: "Presence: people in or regularly in your targeted locations"
+  languages: [English, Spanish, Russian]
+  ad_schedule: { all_days: ["06:00", "23:00"] }
+  final_url_suffix: "utm_source=google&utm_medium=cpc&utm_campaign=cfo228_search_eye_exams&utm_content={adgroupid}&utm_term={keyword}"
+
+# Match-type syntax:  "phrase"   [exact]
+ad_groups:
+  - name: "Eye Exams - General"
+    status: Enabled
+    path: ["Eye-Exams", "Broadway-114th"]
+    keywords:
+      - "[eye exam near me]"
+      - "[eye doctor near me]"
+      - "[optometrist near me]"
+      - "[eye doctors near me]"
+      - "[eye exams near me]"
+      - "\"eye exam near me\""
+      - "\"eye doctor near me\""
+      - "\"optometrist near me\""
+      - "\"eye exam\""
+      - "\"eye exams\""
+      - "\"eye doctor\""
+      - "\"optometrist\""
+      - "\"comprehensive eye exam\""
+      - "\"annual eye exam\""
+      - "\"eye exam for glasses\""
+      - "\"glasses prescription\""
+      - "\"vision test near me\""
+      - "\"eye test near me\""
+      - "\"same day eye exam\""
+      - "\"walk in eye exam\""
+      - "\"eye exam today\""
+      - "\"eye exam appointment\""
+      - "\"family eye doctor\""
+      - "\"eye doctor morningside heights\""
+      - "\"optometrist morningside heights\""
+      - "\"eye exam upper west side\""
+      - "\"eye doctor upper west side\""
+      - "\"optometrist upper west side\""
+      - "\"eye doctor harlem\""
+      - "\"optometrist harlem\""
+      - "\"optometrist near columbia\""
+      - "\"eye doctor 10025\""
+      - "\"eye doctor 10027\""
+    negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"contact\"", "\"contacts\"", "\"dmv\"", "\"insurance\""]
+    ad:
+      headlines:
+        - "Eye Exams at Broadway & 114th"
+        - "Book Your Eye Exam Online"
+        - "On-Site Optometrists"
+        - "Comprehensive Eye Exams"
+        - "35+ Insurance Plans Accepted"
+        - "EyeMed & Davis Vision Accepted"
+        - "1199, DC37, 32BJ & UFT Plans"
+        - "Same-Day Glasses Available"
+        - "In-House Lens Lab"
+        - "Cohen's Fashion Optical"
+        - "Morningside Heights Eye Exams"
+        - "Walk-Ins Welcome"
+        - "See Today's Openings"
+        - "Open Monday Through Saturday"
+        - "Glasses & Contacts Exams"
+      descriptions:
+        - "Comprehensive eye exams by our on-site optometrists at 2933 Broadway. Book online today."
+        - "We accept 35+ vision & health plans, incl. EyeMed, Davis Vision, Aetna, 1199 & DC37."
+        - "Same-day service on most single-vision glasses, made in our in-house lens lab."
+        - "Open Mon-Sat. Walk-ins welcome. English, Spanish & Russian spoken. Book your visit."
+
+  - name: "Contact Lens Exams"
+    status: Enabled
+    path: ["Contact-Lenses", "Eye-Exam"]
+    keywords:
+      - "[contact lens exam near me]"
+      - "[contact lens exam]"
+      - "\"contact lens exam\""
+      - "\"contact lens fitting\""
+      - "\"contacts exam\""
+      - "\"eye exam for contacts\""
+      - "\"contact lens prescription\""
+      - "\"contact lens doctor\""
+      - "\"contact lens eye doctor\""
+      - "\"multifocal contact lenses\""
+      - "\"bifocal contact lenses\""
+      - "\"multifocal contacts\""
+      - "\"colored contacts prescription\""
+      - "\"new contact lenses\""
+    negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"solution\"", "\"case\"", "\"halloween\"", "\"costume\"", "\"cosplay\""]
+    ad:
+      headlines:
+        - "Contact Lens Exams & Fittings"
+        - "Book a Contact Lens Exam"
+        - "Daily, Weekly & Monthly Lenses"
+        - "Bifocal & Multifocal Contacts"
+        - "Clear & Color Contact Lenses"
+        - "On-Site Optometrists"
+        - "35+ Insurance Plans Accepted"
+        - "EyeMed & Davis Vision Accepted"
+        - "Eye Exams at Broadway & 114th"
+        - "Cohen's Fashion Optical"
+        - "Book Your Exam Online"
+        - "See Today's Openings"
+        - "Walk-Ins Welcome"
+        - "New Contact Lens Prescription"
+        - "Morningside Heights Optometry"
+      descriptions:
+        - "Contact lens exams and fittings by on-site optometrists. Daily, biweekly & monthly lenses."
+        - "Bifocal and multifocal contact lenses available. Clear and color options, too."
+        - "We accept EyeMed, Davis Vision, Aetna, Spectera, Superior Vision & 30+ more plans."
+        - "At 2933 Broadway at W 114th St. Open Mon-Sat. Book online, call, or walk in."
+
+  - name: "Vision Insurance"
+    status: Enabled
+    path: ["Insurance", "Eye-Exam"]
+    keywords:
+      - "\"eyemed eye doctor\""
+      - "\"eyemed optometrist\""
+      - "\"eyemed provider\""
+      - "\"davis vision eye doctor\""
+      - "\"davis vision provider\""
+      - "\"davis vision optometrist\""
+      - "\"1199 eye doctor\""
+      - "\"1199 optical\""
+      - "\"1199 vision\""
+      - "\"dc37 optical\""
+      - "\"dc 37 optical\""
+      - "\"dc37 eye doctor\""
+      - "\"32bj optical\""
+      - "\"32bj eye doctor\""
+      - "\"uft optical\""
+      - "\"uft eye doctor\""
+      - "\"emblem health eye doctor\""
+      - "\"emblemhealth eye doctor\""
+      - "\"ghi eye doctor\""
+      - "\"hip eye doctor\""
+      - "\"fidelis eye doctor\""
+      - "\"metroplus eye doctor\""
+      - "\"metro plus eye doctor\""
+      - "\"healthfirst eye doctor\""
+      - "\"health first eye doctor\""
+      - "\"wellcare eye doctor\""
+      - "\"aetna eye doctor\""
+      - "\"aetna vision provider\""
+      - "\"unitedhealthcare eye doctor\""
+      - "\"spectera eye doctor\""
+      - "\"superior vision eye doctor\""
+      - "\"avesis eye doctor\""
+      - "\"oxford eye doctor\""
+      - "\"eye doctor that takes insurance\""
+      - "\"eye doctor that accepts insurance\""
+      - "\"eye exam covered by insurance\""
+    negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"login\"", "\"phone number\"", "\"customer service\""]
+    ad:
+      headlines:
+        - "Use Your Vision Insurance"
+        - "EyeMed & Davis Vision Accepted"
+        - "1199, DC37, 32BJ & UFT Plans"
+        - "Emblem, GHI & HIP Accepted"
+        - "Fidelis & Metro Plus Accepted"
+        - "Health First & WellCare Plans"
+        - "Spectera & Superior Vision"
+        - "Aetna & Oxford Plans Accepted"
+        - "35+ Insurance Plans Accepted"
+        - "Call To Check Your Coverage"
+        - "Eye Exams at Broadway & 114th"
+        - "Book Your Eye Exam Online"
+        - "On-Site Optometrists"
+        - "Same-Day Glasses Available"
+        - "Cohen's Fashion Optical"
+      descriptions:
+        - "We accept 35+ plans incl. EyeMed, Davis Vision, Aetna, Emblem Health, Fidelis & Oxford."
+        - "Union members: we accept 1199, DC37, 32BJ, UFT, UFA, Coba, Local 3, Local 6 & more."
+        - "Don't see your plan listed? Call the store and we'll check your coverage before you visit."
+        - "Comprehensive eye exams by on-site optometrists at Broadway & 114th St. Book online."
+
+  - name: "DMV Vision Test"
+    status: Enabled
+    path: ["DMV", "Vision-Test"]
+    keywords:
+      - "\"dmv eye test\""
+      - "\"dmv vision test\""
+      - "\"dmv eye exam\""
+      - "\"dmv vision test near me\""
+      - "\"mv-619\""
+      - "\"mv 619\""
+      - "\"mv619\""
+      - "\"eye test report dmv\""
+      - "\"vision test for drivers license\""
+      - "\"eye test for drivers license\""
+      - "\"drivers license eye exam\""
+      - "\"drivers license vision test\""
+    negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"answers\"", "\"cheat\"", "\"practice\"", "\"chart\"", "\"online\"", "\"dmv appointment\"", "\"dmv office\"", "\"road test\"", "\"permit test\""]
+    ad:
+      headlines:
+        - "Need a DMV Vision Test?"
+        - "DMV Eye Test Report (MV-619)"
+        - "Vision Test for Your License"
+        - "Eye Exam for Driver's License"
+        - "Licensed On-Site Optometrists"
+        - "Need Glasses? Same-Day Service"
+        - "Book Online or Walk In"
+        - "Eye Exams at Broadway & 114th"
+        - "Open Monday Through Saturday"
+        - "Cohen's Fashion Optical"
+        - "Book Your Eye Exam Online"
+        - "35+ Insurance Plans Accepted"
+        - "Walk-Ins Welcome"
+        - "Morningside Heights Optometry"
+        - "See Today's Openings"
+      descriptions:
+        - "Get your vision tested by a licensed optometrist and your MV-619 Eye Test Report done."
+        - "Private optometry practice, not a DMV office. Book online, call, or walk in Mon-Sat."
+        - "Need glasses to pass? Same-day service on most single-vision prescriptions."
+        - "Located at 2933 Broadway at W 114th St. English, Spanish & Russian spoken."
+
+  - name: "Brand - Cohen's 114th St"
+    status: Enabled
+    path: ["Broadway-114th", "Book-Exam"]
+    keywords:
+      - "\"cohen's fashion optical\""
+      - "\"cohens fashion optical\""
+      - "\"cohen fashion optical\""
+      - "\"cohens optical\""
+      - "\"cohen's optical\""
+      - "\"cohen optical\""
+      - "\"cohens eye doctor\""
+    negatives: ["\"jobs\"", "\"careers\"", "\"franchise\""]
+    ad:
+      headlines:
+        - "Cohen's Fashion Optical"
+        - "Cohen's at Broadway & 114th"
+        - "Book Your Eye Exam Online"
+        - "See Today's Openings"
+        - "On-Site Optometrists"
+        - "35+ Insurance Plans Accepted"
+        - "Same-Day Glasses Available"
+        - "In-House Lens Lab"
+        - "Walk-Ins Welcome"
+        - "Open Monday Through Saturday"
+        - "Morningside Heights Location"
+      descriptions:
+        - "Cohen's Fashion Optical at 2933 Broadway at W 114th St. Book your eye exam online."
+        - "Comprehensive and contact lens exams by on-site optometrists. Open Mon-Sat."
+        - "We accept 35+ vision & health plans, incl. EyeMed, Davis Vision, Aetna, 1199 & DC37."
+        - "Same-day service on most single-vision glasses, made in our in-house lens lab."
+
+  # ---- Paused until confirmed (see PLAN.md "Open questions") ----
+  - name: "Specialty Eye Care (PAUSED - confirm services)"
+    status: Paused
+    path: ["Eye-Care", "Broadway-114th"]
+    keywords:
+      - "\"dry eye doctor\""
+      - "\"dry eye treatment\""
+      - "\"pink eye doctor\""
+      - "\"red eye doctor\""
+      - "\"eye infection doctor\""
+      - "\"eye allergy doctor\""
+      - "\"diabetic eye exam\""
+      - "\"glaucoma test\""
+      - "\"eye pressure test\""
+    negatives: ["\"cohen\"", "\"cohens\"", "\"cohen's\"", "\"home remedy\"", "\"remedies\"", "\"drops\"", "\"contagious\"", "\"symptoms\""]
+    ad: null   # written after you confirm which of these services this location offers
+
+  - name: "Competitor Test (PAUSED - week 3+)"
+    status: Paused
+    path: ["Eye-Exams", "Broadway-114th"]
+    keywords:
+      - "[warby parker eye exam]"
+      - "[warby parker eye exam near me]"
+      - "[lenscrafters eye exam]"
+      - "[lenscrafters eye exam near me]"
+    negatives: []
+    ad_copy_from: "Eye Exams - General"   # competitor trademarks are never used in ad text
+
+# Campaign-level negatives -> paste into a shared negative keyword list.
+negative_keywords:
+  jobs_and_education: ["\"job\"", "\"jobs\"", "\"career\"", "\"careers\"", "\"hiring\"", "\"salary\"", "\"internship\"",
+    "\"optometry school\"", "\"optician school\"", "\"optician license\"", "\"technician\"", "\"how to become\"",
+    "\"degree\"", "\"residency\"", "\"course\""]
+  plans_not_accepted: ["\"vsp\""]
+  free_diy_online: ["\"free\"", "\"online eye test\"", "\"online eye exam\"", "\"online vision test\"", "\"at home\"",
+    "\"app\"", "\"printable\"", "\"chart\"", "\"diy\""]
+  informational: ["\"what is\"", "\"how to\"", "\"how long\"", "\"how often\"", "\"meaning\"", "\"definition\"",
+    "\"reddit\"", "\"wikipedia\"", "\"vs\"", "\"difference between\""]
+  surgery_hospital: ["\"lasik\"", "\"cataract\"", "\"surgery\"", "\"surgeon\"", "\"retina\"", "\"retinal\"",
+    "\"hospital\"", "\"emergency room\"", "\"columbiadoctors\"", "\"columbia doctors\"", "\"harkness\"", "\"irving\"",
+    "\"presbyterian\"", "\"mount sinai\"", "\"nyu langone\"", "\"weill cornell\""]
+  pets: ["\"dog\"", "\"cat\"", "\"pet\"", "\"veterinary\"", "\"vet\""]
+  products_not_advertised: ["\"sunglasses\"", "\"eye drops\"", "\"repair\"", "\"screw\"", "\"nose pad\"", "\"kit\"",
+    "\"wholesale\"", "\"cheap\"", "\"reading glasses\"", "\"blue light glasses\"", "\"safety glasses\""]
+  chains_and_online: ["\"warby parker\"", "\"warby\"", "\"lenscrafters\"", "\"lens crafters\"", "\"costco\"", "\"walmart\"",
+    "\"target optical\"", "\"americas best\"", "\"america's best\"", "\"pearle\"", "\"visionworks\"", "\"eyeglass world\"",
+    "\"for eyes\"", "\"sterling optical\"", "\"zenni\"", "\"eyebuydirect\"", "\"1800 contacts\"", "\"1-800 contacts\"",
+    "\"glassesusa\"", "\"hubble\"", "\"specsavers\"", "\"site for sore eyes\""]
+  local_independents: ["\"millenia optical\"", "\"millennia optical\"", "\"fabulous optical\"", "\"vistasite\"",
+    "\"vista site\"", "\"benjamin optical\"", "\"angel eyes\""]
+
+assets:
+  sitelinks:
+    - { text: "Book an Eye Exam", d1: "See open appointment times", d2: "Exams with on-site optometrists", url: "https://www.cohensfashionoptical.com/locations/2933-broadway/#schedule" }
+    - { text: "Insurance We Accept", d1: "EyeMed, Davis Vision, Aetna & more", d2: "Union plans: 1199, DC37, 32BJ, UFT", url: "https://www.cohensfashionoptical.com/locations/2933-broadway/#locInsurance" }
+    - { text: "Our Eye Care Services", d1: "Eye exams & contact lens fittings", d2: "Daily to multifocal contact lenses", url: "https://www.cohensfashionoptical.com/locations/2933-broadway/#locServices" }
+    - { text: "Hours & Location", d1: "2933 Broadway at W 114th St", d2: "Open Mon-Fri 10-6, Sat 10-5", url: "https://www.cohensfashionoptical.com/locations/2933-broadway/#locAbout" }
+    - { text: "Meet Our Staff", d1: "Experienced on-site optometrists", d2: "English, Spanish & Russian spoken", url: "https://www.cohensfashionoptical.com/locations/2933-broadway/#locDoctor" }
+  callouts: ["Same-Day Glasses", "In-House Lens Lab", "On-Site Optometrists", "35+ Insurance Plans",
+    "Walk-Ins Welcome", "Open 6 Days a Week", "Se Habla Español", "Russian Spoken", "Financing With Affirm",
+    "Book Online 24/7"]
+  structured_snippets:
+    - header: "Insurance coverage"
+      values: ["EyeMed", "Davis Vision", "Aetna", "Emblem Health", "Fidelis", "Metro Plus", "Spectera",
+        "Superior Vision", "Oxford", "United HealthCare"]
+    - header: "Service catalog"
+      values: ["Comprehensive Eye Exams", "Contact Lens Exams", "Multifocal Contacts", "DMV Vision Tests",
+        "Same-Day Glasses"]
+  call:
+    phone: "(212) 662-0400"
+    conversion: "Calls from ads (60+ seconds)"
+    schedule: { Mon-Fri: ["10:00", "17:45"], Saturday: ["10:00", "16:45"] }
+  location: "Link the store's Google Business Profile (2933 Broadway)"
+  images: "Owner to supply 3-5 photos: storefront, exam room, optometrist with patient (square + landscape)"
