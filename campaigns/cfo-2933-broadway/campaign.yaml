@@ -45,19 +45,22 @@ business:
       ends: "2026-10-31"
       match: "BOGO|buy one|second pair|2nd pair"
       use_in_ads: false   # EXPIRED per the page's own disclaimer; still displayed on the site
-    # Current offers (owner, 2026-12-02). Fine print + end dates still needed; not yet on the location page.
+    # Offers named by the owner; fine print from https://www.cohensfashionoptical.com/offers/ (read 2026-12-02)
     - name: "50% off frames with lens purchase"
-      ends: null
-      use_in_ads: true
-      ad_text: ["50% Off Frames With Lenses"]
+      ends: "2026-11-30"
+      terms: "Valid with lens purchase. Certain brands excluded. Not valid with other offers, discounts or vision plans. Participating locations."
+      use_in_ads: false   # expired
+      match: "50% off frames|frames with lens"
     - name: "$99 complete pair of glasses"
-      ends: null
-      use_in_ads: true
-      ad_text: ["Complete Pairs From $99"]
+      ends: "2026-11-30"
+      terms: "Select frames with clear plastic single vision lenses +/-4 sph, 2 cyl. Not valid with other offers, sales or vision plans."
+      use_in_ads: false   # expired
+      match: "\\$99|complete pairs?"
     - name: "Save up to $250 on ACUVUE contact lenses"
-      ends: null
+      ends: "2026-12-31"
+      terms: "A reward (not an instant discount). Amount depends on ACUVUE product, quantity and new-wearer status. Must get an eye exam and purchase from a participating provider. Original receipt required. Terms: acuvue.com/rewardsTerms"
       use_in_ads: true
-      ad_text: ["Save Up to $250 on Acuvue"]   # confirm whether this is a manufacturer rebate
+      match: "acuvue rewards?|\\$250"
 
 campaign:
   name: "CFO 2933 Bway | Search | Eye Exams"
@@ -135,8 +138,8 @@ ad_groups:
         - "Morningside Heights Eye Exams"
         - "Walk-Ins Welcome"
         - "See Today's Openings"
-        - "50% Off Frames With Lenses"
-        - "Complete Pairs From $99"
+        - "Open Monday Through Saturday"
+        - "Glasses & Contacts Exams"
       descriptions:
         - "Comprehensive eye exams by our on-site optometrists at 2933 Broadway. Book online today."
         - "We accept 35+ vision & health plans, incl. EyeMed, Davis Vision, Aetna, 1199 & DC37."
@@ -179,13 +182,38 @@ ad_groups:
         - "Book Your Exam Online"
         - "See Today's Openings"
         - "Walk-Ins Welcome"
-        - "Save Up to $250 on Acuvue"
+        - "New Contact Lens Prescription"
         - "Morningside Heights Optometry"
       descriptions:
         - "Contact lens exams and fittings by on-site optometrists. Daily, biweekly & monthly lenses."
         - "Bifocal and multifocal contact lenses available. Clear and color options, too."
         - "We accept EyeMed, Davis Vision, Aetna, Spectera, Superior Vision & 30+ more plans."
         - "At 2933 Broadway at W 114th St. Open Mon-Sat. Book online, call, or walk in."
+    offer_ads:
+      - offer: "Save up to $250 on ACUVUE contact lenses"
+        label: "Offer: Acuvue - pause 2026-12-31"
+        pinned_position_1: ["Up to $250 Acuvue Rewards", "Acuvue Rewards Through Dec 31"]
+        headlines:
+          - "Up to $250 Acuvue Rewards"
+          - "Acuvue Rewards Through Dec 31"
+          - "Get an Eye Exam, Earn Rewards"
+          - "Contact Lens Exams & Fittings"
+          - "Book a Contact Lens Exam"
+          - "On-Site Optometrists"
+          - "35+ Insurance Plans Accepted"
+          - "EyeMed & Davis Vision Accepted"
+          - "Eye Exams at Broadway & 114th"
+          - "Cohen's Fashion Optical"
+          - "See Today's Openings"
+          - "Walk-Ins Welcome"
+          - "Daily, Weekly & Monthly Lenses"
+          - "Bifocal & Multifocal Contacts"
+          - "Book Your Exam Online"
+        descriptions:
+          - "Get a contact lens exam and buy Acuvue lenses here to earn up to $250 in rewards."
+          - "Reward varies by product, quantity & new-wearer status. Receipt required. Ends 12/31/26."
+          - "Contact lens exams and fittings by on-site optometrists. Daily, biweekly & monthly lenses."
+          - "We accept EyeMed, Davis Vision, Aetna, Spectera, Superior Vision & 30+ more plans."
 
   - name: "Vision Insurance"
     status: Enabled
@@ -316,9 +344,6 @@ ad_groups:
         - "Walk-Ins Welcome"
         - "Open Monday Through Saturday"
         - "Morningside Heights Location"
-        - "50% Off Frames With Lenses"
-        - "Complete Pairs From $99"
-        - "Save Up to $250 on Acuvue"
       descriptions:
         - "Cohen's Fashion Optical at 2933 Broadway at W 114th St. Book your eye exam online."
         - "Comprehensive and contact lens exams by on-site optometrists. Open Mon-Sat."
@@ -464,9 +489,7 @@ assets:
     phone: "(212) 662-0400"
     conversion: "Calls from ads (60+ seconds)"
     schedule: { Mon-Fri: ["10:00", "17:45"], Saturday: ["10:00", "16:45"] }
-  promotions:   # add start/end dates once corporate confirms fine print
-    - { type: "Percent off", discount: "50%", item: "Frames With Lenses", url: "https://www.cohensfashionoptical.com/locations/2933-broadway/" }
-    - { type: "Up to monetary discount", discount: "$250", item: "Acuvue Contacts", url: "https://www.cohensfashionoptical.com/locations/2933-broadway/" }
+  promotions: []   # none: both discounts expired 11/30; Acuvue is a reward, not an instant discount
   location: "Corporate controls the Business Profile: send a link request from Google Ads for them to approve (see LAUNCH.md Step 2)"
   images:
     - { file: "images/storefront-landscape-1.91x1.jpg", source: "location page storefront photo, cropped", size: "1070x560" }

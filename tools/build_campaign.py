@@ -56,6 +56,43 @@ def parse_kw(raw):
     return raw, "Broad"
 
 
+def emit_ad(rows, r, camp_name, name, ag, ad, url, H, HP, D):
+    """Validate one responsive search ad and append its CSV row."""
+    label = ad.get("label", "")
+    tag = name + (f" / {label}" if label else "")
+    hl, ds = ad["headlines"], ad["descriptions"]
+    if not 3 <= len(hl) <= 15:
+        errors.append(f"[{tag}] needs 3-15 headlines, has {len(hl)}")
+    if len(hl) < 11:
+        warnings.append(f"[{tag}] only {len(hl)} headlines; 11-15 gives better Ad Strength")
+    if not 2 <= len(ds) <= 4:
+        errors.append(f"[{tag}] needs 2-4 descriptions, has {len(ds)}")
+    if len({h.lower() for h in hl}) != len(hl):
+        errors.append(f"[{tag}] duplicate headlines")
+    for i, h in enumerate(hl, 1):
+        check_len("headline", h, f"[{tag}] H{i}"); check_copy(h, f"[{tag}] H{i}", True)
+    for i, d in enumerate(ds, 1):
+        check_len("description", d, f"[{tag}] D{i}"); check_copy(d, f"[{tag}] D{i}")
+    for i, p in enumerate(ag["path"], 1):
+        check_len("path", p, f"[{tag}] Path {i}")
+        if " " in p:
+            errors.append(f"[{tag}] Path {i} contains spaces: {p!r}")
+    pins = ad.get("pinned_position_1", [])
+    for pn in pins:
+        if pn not in hl:
+            errors.append(f"[{tag}] pinned headline not in headlines: {pn!r}")
+    r.update({"Campaign": camp_name, "Ad group": name, "Ad type": "Responsive search ad",
+              "Path 1": ag["path"][0], "Path 2": ag["path"][1], "Final URL": url, "Status": "Enabled",
+              "Labels": label})
+    for k, kp, v in zip(H, HP, hl):
+        r[k] = v
+        if v in pins:
+            r[kp] = "1"
+    for k, v in zip(D, ds):
+        r[k] = v
+    rows.append(r)
+
+
 def main(camp_dir: Path):
     spec = yaml.safe_load((camp_dir / "campaign.yaml").read_text())
     biz, camp = spec["business"], spec["campaign"]
@@ -66,10 +103,16 @@ def main(camp_dir: Path):
     # ---- claim checks against business facts ----
     n_plans = len(biz["insurance_accepted"])
     notes.append(f"Insurance plans listed on the page: {n_plans}")
-    all_copy = []
+    offers = {o["name"]: o for o in biz.get("offers", [])}
+    evergreen_copy, offer_copy = [], []
     for ag in spec["ad_groups"]:
         if ag.get("ad"):
-            all_copy += ag["ad"]["headlines"] + ag["ad"]["descriptions"]
+            evergreen_copy += ag["ad"]["headlines"] + ag["ad"]["descriptions"]
+        for oa in ag.get("offer_ads", []):
+            offer_copy += oa["headlines"] + oa["descriptions"]
+            if oa["offer"] not in offers:
+                errors.append(f"[{ag['name']}] offer ad references unknown offer {oa['offer']!r}")
+    all_copy = evergreen_copy + offer_copy
     for m in re.finditer(r"(\d+)\+ (?:vision & health |insurance |more )?plans", " ".join(all_copy), re.I):
         if int(m.group(1)) > n_plans:
             errors.append(f"Claim '{m.group(0)}' exceeds the {n_plans} plans listed")
@@ -77,7 +120,8 @@ def main(camp_dir: Path):
         if re.search(r"\bVSP\b", text):
             errors.append(f"VSP is not an accepted plan but appears in copy: {text!r}")
     today = dt.date.today()
-    for offer in biz.get("offers", []):
+    for offer in offers.values():
+        pat = offer.get("match") or re.escape(offer["name"])
         if offer.get("ends") is None:
             if offer.get("use_in_ads"):
                 warnings.append(f"Offer '{offer['name']}' has no end date / fine print on file; confirm before launch")
@@ -85,19 +129,25 @@ def main(camp_dir: Path):
         ends = dt.date.fromisoformat(str(offer["ends"]))
         if ends < today:
             notes.append(f"Offer '{offer['name']}' ended {ends}; it must not appear in ads")
-            pat = offer.get("match") or re.escape(offer["name"])
             if any(re.search(pat, t, re.I) for t in all_copy):
                 errors.append(f"Expired offer '{offer['name']}' is referenced in ad copy")
+        elif offer.get("use_in_ads"):
+            notes.append(f"Offer '{offer['name']}' active until {ends} ({(ends - today).days} days left)")
+        # dated offers belong only in offer_ads (paused on the end date), never in evergreen ads
+        for t in evergreen_copy:
+            if re.search(pat, t, re.I):
+                errors.append(f"Dated offer '{offer['name']}' is in an evergreen ad; move it to offer_ads: {t!r}")
 
     # ---- editor import CSV ----
     H = [f"Headline {i}" for i in range(1, 16)]
+    HP = [f"Headline {i} position" for i in range(1, 16)]
     D = [f"Description {i}" for i in range(1, 5)]
     header = ["Campaign", "Ad group", "Ad Group Status", "Keyword", "Criterion Type",
-              "Ad type", *H, *D, "Path 1", "Path 2", "Final URL", "Status"]
+              "Ad type", *H, *HP, *D, "Path 1", "Path 2", "Final URL", "Status", "Labels"]
     rows = []
     blank = lambda: {k: "" for k in header}
     ads_by_group = {ag["name"]: ag.get("ad") for ag in spec["ad_groups"]}
-    kw_count = 0
+    kw_count = ad_count = 0
     for ag in spec["ad_groups"]:
         name = ag["name"]
         r = blank(); r.update({"Campaign": camp["name"], "Ad group": name, "Ad Group Status": ag["status"]}); rows.append(r)
@@ -123,33 +173,13 @@ def main(camp_dir: Path):
         if not ad:
             warnings.append(f"[{name}] has no ad yet (ad group is {ag['status']})")
             continue
-        hl, ds = ad["headlines"], ad["descriptions"]
-        if not 3 <= len(hl) <= 15:
-            errors.append(f"[{name}] needs 3-15 headlines, has {len(hl)}")
-        if len(hl) < 11:
-            warnings.append(f"[{name}] only {len(hl)} headlines; 11-15 gives better Ad Strength")
-        if not 2 <= len(ds) <= 4:
-            errors.append(f"[{name}] needs 2-4 descriptions, has {len(ds)}")
-        if len({h.lower() for h in hl}) != len(hl):
-            errors.append(f"[{name}] duplicate headlines")
-        for i, h in enumerate(hl, 1):
-            check_len("headline", h, f"[{name}] H{i}"); check_copy(h, f"[{name}] H{i}", True)
-        for i, d in enumerate(ds, 1):
-            check_len("description", d, f"[{name}] D{i}"); check_copy(d, f"[{name}] D{i}")
-        for i, p in enumerate(ag["path"], 1):
-            check_len("path", p, f"[{name}] Path {i}")
-            if " " in p:
-                errors.append(f"[{name}] Path {i} contains spaces: {p!r}")
-        r = blank()
-        r.update({"Campaign": camp["name"], "Ad group": name, "Ad type": "Responsive search ad",
-                  "Path 1": ag["path"][0], "Path 2": ag["path"][1], "Final URL": url, "Status": "Enabled"})
-        for k, v in zip(H, hl): r[k] = v
-        for k, v in zip(D, ds): r[k] = v
-        rows.append(r)
+        for one in [ad] + ag.get("offer_ads", []):
+            emit_ad(rows, blank(), camp["name"], name, ag, one, url, H, HP, D)
+            ad_count += 1
 
     with open(out / "editor_import.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=header); w.writeheader(); w.writerows(rows)
-    notes.append(f"editor_import.csv: {len(spec['ad_groups'])} ad groups, {kw_count} keywords")
+    notes.append(f"editor_import.csv: {len(spec['ad_groups'])} ad groups, {kw_count} keywords, {ad_count} ads")
 
     # ---- campaign negatives ----
     neg_lines, seen = [], set()

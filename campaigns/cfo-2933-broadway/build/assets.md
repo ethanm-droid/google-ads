@@ -50,13 +50,6 @@
 - Conversion action: Calls from ads (60+ seconds)
 - Schedule: Mon-Fri 10:00-17:45; Saturday 10:00-16:45
 
-## Promotions (Assets > + > Promotion; occasion: none)
-
-| Promotion type | Discount | Item (max 20) | Final URL |
-|---|---|---|---|
-| Percent off | 50% | Frames With Lenses | https://www.cohensfashionoptical.com/locations/2933-broadway/ |
-| Up to monetary discount | $250 | Acuvue Contacts | https://www.cohensfashionoptical.com/locations/2933-broadway/ |
-
 ## Location asset
 
 - Corporate controls the Business Profile: send a link request from Google Ads for them to approve (see LAUNCH.md Step 2)
