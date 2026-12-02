@@ -67,7 +67,7 @@ Google Ads Editor is Google's free desktop app (Windows/Mac). It imports the who
 2. **Callouts:** 10
 3. **Structured snippets:** "Insurance coverage" and "Service catalog"
 4. **Call:** (212) 662-0400, US, conversion action `Calls from ads 60s+`, schedule Mon–Fri 10:00–17:45 and Sat 10:00–16:45
-5. **Offer ad on/off switch:** the frames and $99 offers are a separate ad labeled `Offer: Frames 50% + $99 pair` in *Eye Exams - General*. When the offers end, go to **Ads → filter Label = Offer: Frames 50% + $99 pair → Pause**. If you get an end date, create a rule to do it automatically: **Tools → Bulk actions → Rules → + → Ad rules → Pause ads**, apply to that label, run **Once** on the end date.
+5. **Offer ad on/off switch:** the frames and $99 offers are a separate ad labeled `Offer: Frames 50% + $99 pair` in *Eye Exams - General*. When the offers end, go to **Ads → filter Label = Offer: Frames 50% + $99 pair → Pause**. Tell me when an offer ends and I'll update the ads (if only one ends, I rewrite the offer ad around the other).
 6. **Location:** after corporate approves the link (Step 2)
 7. **Business name and logo:** "Cohen's Fashion Optical" (after verification)
 8. **Images:** upload `images/storefront-landscape-1.91x1.jpg` and `images/storefront-square-1x1.jpg`. Add more as you get them.
@@ -91,6 +91,5 @@ Enable the campaign: **Campaigns → status dot → Enabled**. Leave **Competito
 ## After launch (me, through the API or your exports)
 - **Days 1–14, daily:** read search terms, add negative keywords, fix rejected ads, check spending pace.
 - **Weekly:** search terms, location report (radius check), ad asset performance, budget pacing, written report.
-- **By 12/31:** re-confirm the frames/$99 offers are still running. The build refuses to run after that date until they're re-confirmed.
 - **Week 3+:** if budget is left over, turn on the Competitor Test group. Move to Maximize conversions at 20+ conversions.
 - **Monthly:** cost per lead vs the $45 target, booking count from the scheduler (`utm_source=google`), recommendations.

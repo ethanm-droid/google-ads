@@ -51,7 +51,7 @@ business:
       ends: null
       website_says_ends: "2026-11-30"
       owner_confirmed: "2026-12-02"
-      review_by: "2026-12-31"   # re-confirm with the store by this date or the build fails
+      ongoing: true   # no end date; runs until the owner says it has ended
       terms: "Valid with lens purchase. Certain brands excluded. Not valid with other offers, discounts or vision plans. Participating locations."
       use_in_ads: true
       match: "50% off frames|frames with lens"
@@ -59,7 +59,7 @@ business:
       ends: null
       website_says_ends: "2026-11-30"
       owner_confirmed: "2026-12-02"
-      review_by: "2026-12-31"
+      ongoing: true
       terms: "Select frames with clear plastic single vision lenses +/-4 sph, 2 cyl. Not valid with other offers, sales or vision plans."
       use_in_ads: true
       match: "\\$99|complete pairs?"

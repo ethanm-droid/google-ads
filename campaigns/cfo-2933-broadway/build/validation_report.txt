@@ -1,12 +1,12 @@
 VALIDATION REPORT
-generated 2026-12-02 18:31
+generated 2026-12-02 18:40
 
 WARNING Offer '50% off frames with lens purchase': website still says it ended 2026-11-30; ask corporate to update /offers/
 WARNING Offer '$99 complete pair of glasses': website still says it ended 2026-11-30; ask corporate to update /offers/
 OK      Insurance plans listed on the page: 36
 OK      Offer 'BOGO 50% off eyeglasses' is not approved for ads
-OK      Offer '50% off frames with lens purchase' has no end date; owner confirmed 2026-12-02, re-confirm by 2026-12-31
-OK      Offer '$99 complete pair of glasses' has no end date; owner confirmed 2026-12-02, re-confirm by 2026-12-31
+OK      Offer '50% off frames with lens purchase' is ongoing (owner confirmed 2026-12-02); runs until the owner ends it
+OK      Offer '$99 complete pair of glasses' is ongoing (owner confirmed 2026-12-02); runs until the owner ends it
 OK      Offer 'Save up to $250 on ACUVUE contact lenses' is not approved for ads
 OK      editor_import.csv: 8 ad groups, 134 keywords, 9 ads
 OK      campaign_negatives.txt: 96 negatives

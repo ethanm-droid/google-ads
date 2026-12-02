@@ -93,7 +93,7 @@ Competitor names are only ever used as **keywords**, never in ad text (trademark
     - The fine print is pinned to description 1: "Excludes vision plans & some brands. $99 pair: select frames, single vision."
     - The regular exam ad keeps running beside it, with no offer text.
   - **Not in the insurance, DMV, contact lens or kids ads:** both offers exclude vision plans, which would clash with the insurance message.
-  - **No end date yet**, so the spec has a **re-confirm-by date of 12/31/2026**. After that the build refuses to run until someone confirms the offers are still on. When they end, pause the one labeled ad.
+  - **No end date:** both offers are ongoing. When the owner says an offer has ended, set `use_in_ads: false` and its end date in `campaign.yaml`, then pause or rewrite the labeled offer ad. After that the build blocks the offer from coming back.
   - **Website mismatch:** the offers page says both ended 11/30. If a shopper or a Google reviewer checks, that contradicts the ad. Corporate should update the page (email in LAUNCH.md).
   - **The build script fails** if an expired or unapproved offer (BOGO, ACUVUE) appears anywhere, or if any offer lands in an always-on ad.
 - **Landing page:** `https://www.cohensfashionoptical.com/locations/2933-broadway/` without `#schedule`. I tested it in a browser: `#schedule` does **not** open the booking form when the page loads. It only works when someone taps a button, so it adds nothing and can interfere with click tracking. Visitors tap the "Book Eye Exam" button, which is at the top of the page.
@@ -136,7 +136,6 @@ The website still loads the retired Universal Analytics tag (`UA-58777000-1`), w
 4. Approve the Google Ads link request for the 2933 Broadway Business Profile, and send the owner-uploaded photos.
 
 ## 10. Open questions for you
-1. **Offer end dates:** when do the 50% frames and $99 pair offers end? Until I hear, I'll re-confirm with you by 12/31.
-2. **Photos:** more real photos of the store, exam room and staff (see the image notes in LAUNCH.md).
+1. **Photos:** more real photos of the store, exam room and staff (see the image notes in LAUNCH.md).
 
 Answered 2026-12-02: all specialty services offered; MV-619 completed in store; corporate controls the Business Profile; advertise on "Cohen's"; three current offers.

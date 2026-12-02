@@ -147,8 +147,10 @@ def main(camp_dir: Path):
             errors.append(f"Offer '{nm}' has no end date and its review_by date {review} has passed; re-confirm with the store")
         elif review:
             notes.append(f"Offer '{nm}' has no end date; owner confirmed {offer.get('owner_confirmed')}, re-confirm by {review}")
+        elif offer.get("ongoing"):
+            notes.append(f"Offer '{nm}' is ongoing (owner confirmed {offer.get('owner_confirmed')}); runs until the owner ends it")
         else:
-            warnings.append(f"Offer '{nm}' has no end date or review_by date")
+            warnings.append(f"Offer '{nm}' has no end date; set ends, review_by, or ongoing: true")
         if offer.get("website_says_ends"):
             warnings.append(f"Offer '{nm}': website still says it ended {offer['website_says_ends']}; ask corporate to update /offers/")
 
