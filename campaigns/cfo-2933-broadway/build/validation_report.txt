@@ -1,5 +1,5 @@
 VALIDATION REPORT
-generated 2026-12-02 18:40
+generated 2026-12-02 18:58
 
 WARNING Offer '50% off frames with lens purchase': website still says it ended 2026-11-30; ask corporate to update /offers/
 WARNING Offer '$99 complete pair of glasses': website still says it ended 2026-11-30; ask corporate to update /offers/

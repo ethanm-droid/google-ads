@@ -68,6 +68,12 @@ business:
       use_in_ads: false   # owner: don't advertise
       match: "acuvue"
 
+account:
+  customer_id: "241-134-1842"        # Google Ads account (received 2026-12-02)
+  manager_customer_id: null          # set once the manager (MCC) account exists; used as login-customer-id
+  time_zone: "America/New_York"
+  currency: "USD"
+
 campaign:
   name: "CFO 2933 Bway | Search | Eye Exams"
   type: Search
