@@ -4,14 +4,17 @@
 // Runs in the MANAGER account (Tools > Bulk actions > Scripts), scheduled Daily.
 // Each morning, for every account in guardrails.yaml, it decides whether to work:
 //   - days 1-14 after the account starts spending: every day; after that: Mondays.
-//   - every day, whatever the day: pause ads that mention an ended offer, try to
-//     fix disapproved ads, and check the daily budget cap.
+//   - every day, whatever the day: hold each campaign's daily budget at the cap
+//     (Google spends at most 2x the daily budget in a day, so this is what keeps
+//     every day under the hard spend limit), pause ads that mention an ended offer,
+//     and try to fix disapproved ads.
 // It only makes the changes guardrails.yaml lists under "auto", within their limits.
 // Everything under "needs_approval" goes into the emailed report as a proposal.
 //
 // Settings (mode, report email, pause switch) live in a Google Sheet the script
 // creates on its first run: "Google Ads Autopilot log (260-160-7462)" in your Google Drive.
-// Mode starts as report-only: it emails what it WOULD do and changes nothing.
+// Mode starts as report-only: it emails what it WOULD do and changes nothing,
+// except the budget cap, which is enforced in every mode.
 //
 // GENERATED 2026-12-04 by tools/build_ads_script.py from automation/guardrails.yaml and each account's campaign.yaml. Don't edit this file: edit those, rebuild, and paste again.
 // =============================================================================
@@ -135,13 +138,11 @@ const CONFIG = {
       ]
     }
   },
-  "pauseKeywords": {
+  "keywordReview": {
     "lookbackDays": 30,
+    "topN": 5,
     "minCostUsd": 40,
-    "minClicks": 15,
-    "maxConversions": 0,
-    "maxPerWeek": 5,
-    "requireConversionsInAccount": true
+    "ctrUnderPct": 2.0
   },
   "headlines": {
     "minImpressions": 2000,
@@ -165,7 +166,7 @@ const CONFIG = {
       "id": "241-134-1842",
       "name": "Cohen's Fashion Optical - 2933 Broadway",
       "campaignName": "CFO 2933 Bway | Search | Eye Exams",
-      "dailyBudgetCapUsd": 50,
+      "dailyBudgetCapUsd": 40,
       "negativeList": "CFO228 negatives",
       "otherPlaces": [
         "brooklyn",
@@ -216,11 +217,8 @@ const CONFIG = {
         "columbus circle"
       ],
       "radiusKm": 1.5,
-      "bidding": {
-        "maxConvAt": 20,
-        "targetCpaAt": 30,
-        "targetCpaUsd": 45
-      },
+      "plannedDailyBudgetUsd": 40,
+      "maxSpendPerDayUsd": 80,
       "offers": [
         {
           "name": "BOGO 50% off eyeglasses",
@@ -461,9 +459,9 @@ function runAccount_(acfg, ctx) {
   const touched = {};   // ad ids already replaced or paused in this run
 
   // Every day
+  section_(R, 'budget cap', function () { enforceBudget_(acfg, ctx, R); });
   section_(R, 'offer ads', function () { pauseEndedOfferAds_(acfg, ctx, R, D, ads, touched); });
   section_(R, 'disapproved ads', function () { fixDisapprovedAds_(acfg, ctx, R, ads, touched); });
-  section_(R, 'budget cap', function () { checkBudgetCap_(acfg, R); });
 
   if (!R.launch) {
     R.workDay = ctx.preview || D.dow === CONFIG.schedule.weeklyDay;
@@ -476,7 +474,7 @@ function runAccount_(acfg, ctx) {
 
   const kw = loadKeywords_();
   section_(R, 'negative keywords', function () { addNegatives_(acfg, ctx, R, D, kw); });
-  section_(R, 'keyword pauses', function () { pauseKeywords_(ctx, R, D, kw); });
+  section_(R, 'keyword review', function () { keywordReview_(R, D, kw); });
   section_(R, 'weak headlines', function () { replaceWeakHeadlines_(acfg, ctx, R, D, ads, touched); });
   section_(R, 'max CPC limit', function () { adjustMaxCpc_(ctx, R); });
   section_(R, 'proposals', function () { proposals_(acfg, R, kw); });
@@ -518,6 +516,7 @@ function loadStats_(D) {
     d7: totals_('DURING LAST_7_DAYS'),
     d14: totals_('DURING LAST_14_DAYS'),
     d30: totals_('DURING LAST_30_DAYS'),
+    yesterday: totals_('DURING YESTERDAY'),
     campaigns: [],
     dailyBudget: 0,
   };
@@ -533,7 +532,6 @@ function loadStats_(D) {
       strategy: r.campaign.biddingStrategyType,
       ceiling: usd_(get_(r, 'campaign.targetSpend.cpcBidCeilingMicros')),
       budget: usd_(get_(r, 'campaignBudget.amountMicros')),
-      tcpa: 0,
       d7: { cost: 0, clicks: 0, conv: 0, avgCpc: 0, budgetLost: 0, rankLost: 0 },
     };
     byId[c.id] = c;
@@ -554,13 +552,6 @@ function loadStats_(D) {
       rankLost: n_(r.metrics.searchRankLostImpressionShare),
     };
   });
-  try {
-    q_("SELECT campaign.id, campaign.maximize_conversions.target_cpa_micros FROM campaign WHERE campaign.status = 'ENABLED'")
-      .forEach(function (r) {
-        const c = byId[String(r.campaign.id)];
-        if (c) c.tcpa = usd_(get_(r, 'campaign.maximizeConversions.targetCpaMicros'));
-      });
-  } catch (e) { /* older field name; the target CPA check is skipped */ }
   return s;
 }
 
@@ -701,12 +692,39 @@ function fixDisapprovedAds_(acfg, ctx, R, ads, touched) {
 // Alert: daily budgets over the cap (every day). The script never changes budgets.
 // ---------------------------------------------------------------------------
 
-function checkBudgetCap_(acfg, R) {
-  if (!acfg.dailyBudgetCapUsd) return;
-  if (R.stats.dailyBudget > acfg.dailyBudgetCapUsd + 0.005) {
-    R.alerts.push('Enabled campaigns have daily budgets adding up to ' + money_(R.stats.dailyBudget) + ', above the ' +
-      money_(acfg.dailyBudgetCapUsd) + '/day cap in guardrails.yaml. This script never changes budgets: check the change history.');
+function enforceBudget_(acfg, ctx, R) {
+  const cap = acfg.dailyBudgetCapUsd;
+  const hard = acfg.maxSpendPerDayUsd;
+  if (!cap) return;
+  R.stats.campaigns.forEach(function (c) {
+    if (c.budget > cap + 0.005) {
+      act_(ctx, R, 'budget_cap', c.name, 'Set the daily budget of "' + c.name + '" back from ' + money_(c.budget) + ' to ' +
+        money_(cap) + ' (the cap in guardrails.yaml). Google can spend up to 2x the daily budget in a day, so ' +
+        money_(cap) + ' keeps every day at or under ' + money_(2 * cap) + '. Someone raised it: check the change history.',
+        function () { setBudget_(c.id, cap); }, true);
+      c.budget = cap;
+    } else if (acfg.plannedDailyBudgetUsd && c.budget < acfg.plannedDailyBudgetUsd - 0.005) {
+      R.notes.push('"' + c.name + '" has a daily budget of ' + money_(c.budget) + ', below the ' +
+        money_(acfg.plannedDailyBudgetUsd) + ' in campaign.yaml. Left alone (lower is within the cap).');
+    }
+  });
+  const total = R.stats.campaigns.reduce(function (a, c) { return a + c.budget; }, 0);
+  R.stats.dailyBudget = total;
+  if (total > cap + 0.005) {
+    R.alerts.push('Enabled campaigns have daily budgets adding up to ' + money_(total) + ', above the ' + money_(cap) +
+      '/day cap. Each is under the cap on its own, so nothing was changed: pause or lower one of them.');
   }
+  if (hard && R.stats.yesterday.cost > hard + 0.005) {
+    R.alerts.push("Yesterday's spend was " + money_(R.stats.yesterday.cost) + ', over the ' + money_(hard) +
+      ' daily limit. With a ' + money_(cap) + ' budget Google should never allow this: check the change history for a budget ' +
+      'change, and if there was none, ask Google Ads support for a credit.');
+  }
+}
+
+function setBudget_(campaignId, amount) {
+  const it = AdsApp.campaigns().withIds([Number(campaignId)]).get();
+  if (!it.hasNext()) throw new Error('campaign not found');
+  it.next().getBudget().setAmount(amount);
 }
 
 // ---------------------------------------------------------------------------
@@ -843,56 +861,44 @@ function addNegative_(list, phrase, stats) {
 // Auto: pause keywords that spend without converting
 // ---------------------------------------------------------------------------
 
-function pauseKeywords_(ctx, R, D, kw) {
-  const c = CONFIG.pauseKeywords;
-  const losers = q_('SELECT ad_group_criterion.criterion_id, ad_group_criterion.keyword.text, ' +
-    'ad_group_criterion.keyword.match_type, ad_group.id, ad_group.name, campaign.name, metrics.cost_micros, ' +
-    "metrics.clicks, metrics.conversions FROM keyword_view WHERE ad_group_criterion.status = 'ENABLED' " +
+// Conversions can't be tracked reliably, so keywords are never paused automatically.
+// The report shows where the money went and proposes pausing keywords whose ads rarely get clicked.
+function keywordReview_(R, D, kw) {
+  const c = CONFIG.keywordReview;
+  const rows = q_('SELECT ad_group_criterion.criterion_id, ad_group_criterion.keyword.text, ' +
+    'ad_group_criterion.keyword.match_type, ad_group.id, ad_group.name, metrics.cost_micros, metrics.clicks, ' +
+    "metrics.impressions, metrics.conversions FROM keyword_view WHERE ad_group_criterion.status = 'ENABLED' " +
     "AND ad_group.status = 'ENABLED' AND campaign.status = 'ENABLED' AND segments.date BETWEEN '" +
     D.ago(c.lookbackDays) + "' AND '" + D.ago(1) + "'").map(function (r) {
-    return {
-      id: String(r.adGroupCriterion.criterionId),
+    const k = {
       text: get_(r, 'adGroupCriterion.keyword.text'),
       match: String(get_(r, 'adGroupCriterion.keyword.matchType') || '').toLowerCase(),
       agId: String(r.adGroup.id),
       agName: r.adGroup.name,
       cost: usd_(r.metrics.costMicros),
       clicks: n_(r.metrics.clicks),
+      impressions: n_(r.metrics.impressions),
       conv: n_(r.metrics.conversions),
     };
-  }).filter(function (k) {
-    return k.cost >= c.minCostUsd && k.clicks >= c.minClicks && k.conv <= c.maxConversions;
+    k.ctr = k.impressions ? 100 * k.clicks / k.impressions : 0;
+    return k;
   }).sort(function (a, b) { return b.cost - a.cost; });
 
-  const trackingOff = c.requireConversionsInAccount && R.stats.d30.conv <= 0;
-  const left = {};
-  Object.keys(kw.enabledInGroup).forEach(function (g) { left[g] = kw.enabledInGroup[g]; });
-  const waiting = [];
-  losers.forEach(function (k) {
-    const desc = 'keyword "' + k.text + '" [' + k.match + '] in ' + k.agName + ': ' + money_(k.cost) + ', ' + plural_(k.clicks, 'click') +
-      ', ' + fmtN_(k.conv) + ' conversions in ' + c.lookbackDays + ' days';
-    if ((left[k.agId] || 0) <= 1) {
-      R.approvals.push('Pause the ' + desc + '? It is the last enabled keyword in its ad group, so pausing it ' +
-        'means pausing the ad group (needs your approval).');
-      return;
-    }
-    if (trackingOff) {
-      R.approvals.push('Pause the ' + desc + '? Not done automatically: the whole account has 0 conversions in 30 days, ' +
-        'so conversion tracking may not be working yet.');
-      return;
-    }
-    if (used_(ctx, R, 'pause_keyword', 7) >= c.maxPerWeek) { waiting.push(k.text); return; }
-    const result = act_(ctx, R, 'pause_keyword', k.agName + ' > ' + k.text, 'Pause the ' + desc + '.', function () {
-      const it = AdsApp.keywords().withIds([[Number(k.agId), Number(k.id)]]).get();
-      if (!it.hasNext()) throw new Error('keyword not found');
-      it.next().pause();
-    });
-    if (result !== 'failed') left[k.agId] -= 1;
+  const total = rows.reduce(function (a, k) { return a + k.cost; }, 0);
+  const line = function (k) {
+    return '"' + k.text + '" [' + k.match + '] in ' + k.agName + ': ' + money_(k.cost) + ', ' + plural_(k.clicks, 'click') +
+      ', CTR ' + k.ctr.toFixed(1) + '%' + (k.clicks ? ', avg CPC ' + money_(k.cost / k.clicks) : '') +
+      (k.conv > 0 ? ', ' + conv_(k.conv) : '');
+  };
+  rows.filter(function (k) { return k.cost > 0; }).slice(0, c.topN).forEach(function (k) {
+    R.topKeywords.push(line(k) + (total ? ' (' + Math.round(100 * k.cost / total) + '% of spend)' : ''));
   });
-  if (waiting.length) {
-    R.notes.push(waiting.length + ' more keyword(s) meet the pause rule but wait for next week (limit ' + c.maxPerWeek +
-      '/week): ' + waiting.join(', ') + '.');
-  }
+  rows.filter(function (k) { return k.cost >= c.minCostUsd && k.ctr < c.ctrUnderPct; }).forEach(function (k) {
+    const last = (kw.enabledInGroup[k.agId] || 0) <= 1;
+    R.approvals.push('Pause the keyword ' + line(k) + '? Its ads rarely get clicked (CTR under ' + c.ctrUnderPct +
+      '%), a sign it matches the wrong searches.' + (last ? ' It is the last enabled keyword in its ad group, so this ' +
+      'would stop the ad group.' : ''));
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1076,30 +1082,14 @@ function setCpcCeiling_(resourceName, value) {
 
 function proposals_(acfg, R, kw) {
   const s = R.stats;
-  const conv = s.d30.conv;
-  const b = acfg.bidding || {};
-  const search = s.campaigns.filter(function (c) { return c.channel === 'SEARCH'; });
-  search.forEach(function (c) {
-    if (b.maxConvAt && c.strategy === 'TARGET_SPEND' && conv >= b.maxConvAt) {
-      R.approvals.push('Bidding: ' + fmtN_(conv) + ' conversions in 30 days (the plan switches at ' + b.maxConvAt +
-        '). Switch "' + c.name + '" from Maximize clicks to Maximize conversions?');
-    }
-    if (b.targetCpaAt && c.strategy === 'MAXIMIZE_CONVERSIONS' && !c.tcpa && conv >= b.targetCpaAt) {
-      R.approvals.push('Bidding: ' + fmtN_(conv) + ' conversions in 30 days (the plan adds a target at ' + b.targetCpaAt +
-        '). Add a target cost per conversion of ' + money_(b.targetCpaUsd) + ' to "' + c.name + '"?');
-    }
+  s.campaigns.filter(function (c) { return c.channel === 'SEARCH'; }).forEach(function (c) {
     if (100 * c.d7.budgetLost > 20) {
-      R.approvals.push('Budget: "' + c.name + '" lost ' + Math.round(100 * c.d7.budgetLost) + '% of impressions to its ' +
-        money_(c.budget) + '/day budget in the last 7 days. Raise the budget? (cap in guardrails.yaml: ' +
-        money_(acfg.dailyBudgetCapUsd) + '/day)');
+      R.notes.push('"' + c.name + '" lost ' + Math.round(100 * c.d7.budgetLost) + '% of impressions to its ' +
+        money_(c.budget) + '/day budget in the last 7 days. The budget stays at the cap by design; the max CPC ' +
+        'step lowers cost per click to stretch it.');
     }
   });
-
   const days = R.launch.daysLive;
-  if (days >= 7 && conv <= 0) {
-    R.alerts.push('0 conversions recorded in 30 days. Check conversion tracking: calls from ads (60s+), the booking tag ' +
-      '(corporate GTM) and directions (Business Profile link).');
-  }
   if (days >= 15 && s.dailyBudget > 0) {
     const pct14 = 100 * s.d14.cost / (s.dailyBudget * 14);
     if (pct14 < 80) {
@@ -1118,14 +1108,12 @@ function proposals_(acfg, R, kw) {
 
 function monthly_(acfg, R) {
   const t = totals_('DURING LAST_MONTH');
-  const target = (acfg.bidding || {}).targetCpaUsd;
-  let line = 'Last month: ' + money_(t.cost) + ', ' + t.clicks + ' clicks, ' + fmtN_(t.conv) + ' conversions';
-  if (t.conv > 0) {
-    const cpa = t.cost / t.conv;
-    line += ', ' + money_(cpa) + ' per conversion' + (target ? ' (target ' + money_(target) + ': ' +
-      (cpa <= target ? 'on target' : 'above target') + ')' : '');
-  }
-  R.monthly = line + '. Also count scheduler bookings tagged utm_source=google for the month.';
+  let line = 'Last month: ' + money_(t.cost) + ', ' + plural_(t.clicks, 'click');
+  if (t.impressions) line += ', CTR ' + (100 * t.clicks / t.impressions).toFixed(1) + '%';
+  if (t.clicks) line += ', avg CPC ' + money_(t.cost / t.clicks);
+  if (t.conv > 0) line += ', ' + conv_(t.conv) + ' (calls; website bookings are not tracked)';
+  R.monthly = line + '. For real results, ask the store how many new patients mentioned Google, or ask corporate ' +
+    'for the month\'s scheduler bookings tagged utm_source=google.';
 }
 
 // ---------------------------------------------------------------------------
@@ -1133,9 +1121,10 @@ function monthly_(acfg, R) {
 // ---------------------------------------------------------------------------
 
 // Makes a change in live mode, or records what it would do in report-only mode.
-function act_(ctx, R, action, target, detail, fn) {
+// everyMode: also made in report-only mode (only the budget cap uses this).
+function act_(ctx, R, action, target, detail, fn, everyMode) {
   const units = swapPairs_(detail).length || 1;
-  if (ctx.mode !== LIVE) {
+  if (ctx.mode !== LIVE && !everyMode) {
     R.changes.push(detail);
     R.would.push({ action: action, target: target, units: units });
     return 'would';
@@ -1143,7 +1132,9 @@ function act_(ctx, R, action, target, detail, fn) {
   let result = 'done';
   let msg = '';
   try { fn(); } catch (e) { result = 'failed'; msg = errText_(e); }
-  R.changes.push((result === 'failed' ? 'FAILED: ' : '') + detail + (msg ? ' (' + msg + ')' : ''));
+  const shown = (result === 'failed' ? 'FAILED: ' : '') + detail + (msg ? ' (' + msg + ')' : '');
+  if (ctx.mode !== LIVE) R.alerts.push('Done (the budget cap applies in every mode): ' + shown);
+  else R.changes.push(shown);
   ctx.newRows.push([ctx.now, R.acfg.id, action, target, detail, result + (msg ? ': ' + msg : '')]);
   return result;
 }
@@ -1203,7 +1194,7 @@ function ensureSheets_(book) {
   if (s.getLastRow() === 0) {
     s.getRange(1, 1, 5, 3).setValues([
       ['Setting', 'Value', 'What it does'],
-      ['Mode', CONFIG.startMode, 'report-only: email what it would do, change nothing. live: make the changes guardrails.yaml allows.'],
+      ['Mode', CONFIG.startMode, 'report-only: email what it would do, change nothing (except holding budgets at the cap). live: make the changes guardrails.yaml allows.'],
       ['Email report to', '', 'Email address(es) for the report, separated by commas.'],
       ['Pause everything', 'no', 'yes: the script does nothing at all (no changes, no emails) until set back to no.'],
       ['', '', 'Log tab: every change made. Latest report tab: the last report. Script built ' + CONFIG.generatedAt + '.'],
@@ -1278,7 +1269,7 @@ function finish_(ctx, settings, reports) {
 // ---------------------------------------------------------------------------
 
 function newReport_(acfg, D) {
-  return { acfg: acfg, D: D, changes: [], would: [], approvals: [], alerts: [], review: [], notes: [], errors: [],
+  return { acfg: acfg, D: D, changes: [], would: [], approvals: [], alerts: [], review: [], notes: [], errors: [], topKeywords: [],
            stats: null, launch: null, workDay: false, monthly: '' };
 }
 
@@ -1310,13 +1301,16 @@ function render_(ctx, settings, reports) {
     if (R.stats) {
       out.push(statLine_('Last 7 days', R.stats.d7, R.stats.dailyBudget, 7));
       out.push(statLine_('Last 30 days', R.stats.d30, R.stats.dailyBudget, 30));
+      out.push('Yesterday: ' + money_(R.stats.yesterday.cost) + (R.acfg.maxSpendPerDayUsd ? ' (hard limit ' +
+        money_(R.acfg.maxSpendPerDayUsd) + '/day)' : ''));
     }
     if (R.monthly) out.push(R.monthly);
     if (R.workDay === false && R.launch) out.push('(Not a review day: only the daily checks ran.)');
     block_(out, ctx.mode === LIVE ? 'CHANGES MADE' : 'CHANGES IT WOULD MAKE', R.changes);
     block_(out, 'NEEDS YOUR APPROVAL (the script never does these; make the change in Google Ads if you agree)', R.approvals);
     block_(out, 'ALERTS', R.alerts);
-    block_(out, 'SEARCH TERMS FOR YOU TO JUDGE (spend, no conversions, no rule matched)', R.review);
+    block_(out, 'WHERE THE MONEY WENT (top keywords, last ' + CONFIG.keywordReview.lookbackDays + ' days)', R.topKeywords);
+    block_(out, 'SEARCH TERMS FOR YOU TO JUDGE (spend, no rule matched)', R.review);
     block_(out, 'NOTES', R.notes);
     block_(out, 'ERRORS (the rest of the review still ran)', R.errors);
     if (!R.changes.length && !R.approvals.length && !R.alerts.length && !R.errors.length) out.push('Nothing to change today.');
@@ -1335,9 +1329,9 @@ function statLine_(label, t, dailyBudget, days) {
   let s = label + ': ' + money_(t.cost);
   if (dailyBudget) s += ' of ' + money_(dailyBudget * days) + ' budget (' + Math.round(100 * t.cost / (dailyBudget * days)) + '%)';
   s += ', ' + plural_(t.clicks, 'click');
+  if (t.impressions) s += ', CTR ' + (100 * t.clicks / t.impressions).toFixed(1) + '%';
   if (t.clicks) s += ', avg CPC ' + money_(t.cost / t.clicks);
-  s += ', ' + fmtN_(t.conv) + ' conversions';
-  if (t.conv) s += ' (' + money_(t.cost / t.conv) + ' each)';
+  if (t.conv > 0) s += ', ' + conv_(t.conv);
   return s;
 }
 
@@ -1400,6 +1394,7 @@ function n_(v) { const x = Number(v); return isFinite(x) ? x : 0; }
 function usd_(micros) { return n_(micros) / 1e6; }
 function money_(x) { return '$' + n_(x).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function plural_(count, word) { return count + ' ' + word + (count === 1 ? '' : 's'); }
+function conv_(x) { return fmtN_(x) + ' tracked conversion' + (fmtN_(x) === '1' ? '' : 's'); }
 function fmtN_(x) { return Math.abs(x - Math.round(x)) < 0.05 ? String(Math.round(x)) : x.toFixed(1); }
 function digits_(id) { return String(id).replace(/\D/g, ''); }
 function sameId_(a, b) { return digits_(a) === digits_(b); }

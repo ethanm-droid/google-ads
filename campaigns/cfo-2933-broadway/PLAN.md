@@ -1,7 +1,7 @@
 # Campaign plan: Cohen's Fashion Optical, 2933 Broadway
 
 **Goal:** booked eye exams (website scheduler), phone calls and walk-ins. No online sales.
-**Budget:** $50/day (about $1,520/month; Google can spend up to 2x on a single day but never more than 30.4x per month).
+**Budget:** $40/day, at most about $1,216/month. **Hard limit (owner, 2026-12-04): no day over $80.** Google can spend up to 2x the daily budget on a busy day, so $40/day makes $80 the most any single day can cost. The automation sets the budget back to $40 if anyone raises it.
 
 ## 1. Store facts (from the location page only)
 
@@ -38,7 +38,7 @@
 
 Frames and sunglasses get no ad group, because you said they're low priority. "Same-day glasses" and "in-house lab" appear as selling points in the exam ads instead.
 
-**Why everything is in one campaign:** at $50/day, splitting into several campaigns starves each one of data. Performance Max is **not** recommended at this budget. Reconsider it if the budget goes past roughly $100/day.
+**Why everything is in one campaign:** at $40/day, splitting into several campaigns starves each one of data. Performance Max is **not** recommended at this budget. Reconsider it if the budget goes past roughly $100/day.
 
 ## 3. Location: 1.5 km radius, presence only
 
@@ -46,7 +46,7 @@ You suggested about 1 km. I went slightly bigger, for these reasons:
 
 | Radius | Covers (around 2933 Broadway, 40.8072, -73.9649) | Problem |
 |---|---|---|
-| 1.0 km | ~W 104th to ~W 124th St; Riverside Dr to ~Frederick Douglass Blvd | About a third of the circle is the Hudson, Riverside Park and Morningside Park. Roughly 85k residents, which likely won't support $50/day of eye-exam searches. Expect underspend. |
+| 1.0 km | ~W 104th to ~W 124th St; Riverside Dr to ~Frederick Douglass Blvd | About a third of the circle is the Hudson, Riverside Park and Morningside Park. Roughly 85k residents, which likely won't support $40/day of eye-exam searches. Expect underspend. |
 | **1.5 km** | **~W 98th to ~W 135th St; east to ~Lenox Ave.** All of Morningside Heights, Manhattanville, west Central Harlem and the north tip of the UWS. 1 train stops 103rd, 110th, 116th, 125th and 137th. | About an 18-minute walk or 2 subway stops. Realistic for a walk-in or booked visit. |
 | 2 km+ | Reaches W 86th St / Hamilton Heights | Searchers pass 10+ other optical shops on the way, so it's poor value |
 
@@ -106,17 +106,13 @@ Competitor names are only ever used as **keywords**, never in ad text (trademark
 
 ## 7. Bidding and expected results (estimates)
 
-| Phase | Strategy | Switch when |
-|---|---|---|
-| 1 (weeks 1–3) | Maximize clicks, max CPC $7 | Collecting data |
-| 2 | Maximize conversions | 20+ conversions in 30 days |
-| 3 | Max conversions with target cost per lead ~$45 | 30+ conversions in 30 days |
+**Maximize clicks with a $7 max CPC limit, permanently.** The automation moves the limit $1 at a time within $4–$10. Conversions can't be tracked reliably, because we don't have owner access to the website, so the booking tag can't be added (§8). Maximize conversions and target CPA would optimize toward incomplete data. Revisit only if corporate adds the booking tag.
 
 **Rough expectations for this area:** these are estimates to replace with real data after about 30 days.
-- Cost per click $3–7, so roughly 220–500 clicks a month.
-- 8–15% of clicks turn into a call, booking or directions request, so roughly 20–60 leads a month.
+- Cost per click $3–7, so roughly 175–400 clicks a month.
+- 8–15% of clicks turn into a call, booking or directions request, so roughly 15–60 leads a month.
 - Cost per lead about $25–75.
-- **Value assumption:** about $250–350 first-visit revenue (exam plus the ~50–60% of patients who buy glasses or contacts), plus repeat yearly visits. A target of **$45 per lead** is profitable under those assumptions. Give me real average order values when you have them.
+- **Value assumption:** about $250–350 first-visit revenue (exam plus the ~50–60% of patients who buy glasses or contacts), plus repeat yearly visits. A cost of **$45 per lead** would be profitable under those assumptions. Google Ads can't measure it without the booking tag, so check it against the store's own count of new patients who found them on Google. Give me real average order values when you have them.
 
 ## 8. Conversion tracking
 
@@ -126,6 +122,11 @@ Competitor names are only ever used as **keywords**, never in ad text (trademark
 | Get directions / map clicks | ✅ (walk-in proxy) | Automatic once the Business Profile is linked | **Corporate approves the link request** |
 | Website bookings (scheduler) | ✅ | Google Ads conversion tag fired by **Cohen's corporate** Google Tag Manager (`GTM-PTDHRPD`) when a store-228 booking completes | Corporate web team (email template in LAUNCH.md) |
 | Bookings tagged `utm_source=google` | Backup | Final URL suffix adds UTMs; the site already captures UTMs into the scheduler | Monthly count from the scheduler system |
+
+**Update 2026-12-04: treat conversions as incomplete.** We don't have owner access to the website, so website bookings (and the scheduler's UTM counts) depend on corporate.
+- Calls from ads (60s+) still work without the website, so set them up anyway (LAUNCH.md Step 3).
+- The automation doesn't rely on conversions: it never pauses keywords by itself, and bidding stays on Maximize clicks.
+- The real measure of results is the store's own count of new patients from Google.
 
 The website still loads the retired Universal Analytics tag (`UA-58777000-1`), which no longer collects data. Corporate should know.
 

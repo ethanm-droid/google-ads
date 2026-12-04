@@ -31,12 +31,6 @@ def has_phrase(text, phrase):
     return f" {phrase} " in f" {text} "
 
 
-def threshold(text):
-    """'>= 20 conversions in 30 days' -> 20"""
-    m = re.search(r">=\s*(\d+)", text or "")
-    return int(m.group(1)) if m else None
-
-
 def check_phrase(where, phrase, keywords, campaign_negatives):
     if phrase != phrase.strip().lower() or re.search(r'["\[\]+]', phrase):
         errors.append(f"{where}: write rule phrases in lower case without quotes or brackets: {phrase!r}")
@@ -102,7 +96,20 @@ def account_config(acc_id, acc, rules):
         if len(h) > 30:
             errors.append(f"{tag} approved headline over 30 characters: {h!r}")
 
-    bidding = camp.get("bidding", {})
+    # Budget: Google can spend up to 2x the daily budget in a day, so the cap must keep 2x under the hard limit.
+    cap, hard, planned = acc.get("daily_budget_cap_usd"), acc.get("max_spend_per_day_usd"), camp.get("daily_budget_usd")
+    if not cap:
+        errors.append(f"{tag} daily_budget_cap_usd is missing in guardrails.yaml")
+    elif hard and 2 * cap > hard:
+        errors.append(f"{tag} a ${cap}/day cap lets Google spend up to ${2 * cap} in a day, over the ${hard} limit; "
+                      f"the cap must be at most ${hard / 2:g}")
+    if cap and planned and planned > cap:
+        errors.append(f"{tag} campaign.yaml daily_budget_usd ${planned} is above the ${cap} cap in guardrails.yaml")
+    if hard and camp.get("max_spend_per_day_usd") not in (None, hard):
+        errors.append(f"{tag} max_spend_per_day_usd differs between campaign.yaml and guardrails.yaml")
+    if cap and hard:
+        notes.append(f"{tag} budget ${planned}/day, cap ${cap}/day: no day can spend more than ${2 * cap:g} (limit ${hard})")
+
     paused = []
     for ag in spec["ad_groups"]:
         if ag.get("status") == "Paused":
@@ -121,11 +128,8 @@ def account_config(acc_id, acc, rules):
         "negativeList": acc.get("negative_list"),
         "otherPlaces": acc.get("other_places", []),
         "radiusKm": camp.get("location", {}).get("radius_km"),
-        "bidding": {
-            "maxConvAt": threshold(bidding.get("phase_2", {}).get("switch_when")),
-            "targetCpaAt": threshold(bidding.get("phase_3", {}).get("switch_when")),
-            "targetCpaUsd": bidding.get("phase_3", {}).get("target_cpa_usd"),
-        },
+        "plannedDailyBudgetUsd": planned,
+        "maxSpendPerDayUsd": hard,
         "offers": offers,
         "headlinePools": pools,
         "genericHeadlines": generic,
@@ -136,8 +140,8 @@ def account_config(acc_id, acc, rules):
 def main():
     g = yaml.safe_load(GUARDRAILS.read_text())
     auto = g["auto"]
-    neg, pk, hl, mc = (auto["add_negative_keywords"], auto["pause_keywords"],
-                       auto["replace_weak_headlines"], auto["max_cpc_limit"])
+    neg, hl, mc = auto["add_negative_keywords"], auto["replace_weak_headlines"], auto["max_cpc_limit"]
+    kr = g["keyword_review"]
     sched = g["schedule"]
 
     if neg.get("match_type") != "phrase":
@@ -170,13 +174,11 @@ def main():
             "reviewMinCostUsd": neg["report_unmatched_terms_with"]["min_cost_usd"],
             "categories": rules,
         },
-        "pauseKeywords": {
-            "lookbackDays": pk["lookback_days"],
-            "minCostUsd": pk["min_cost_usd"],
-            "minClicks": pk["min_clicks"],
-            "maxConversions": pk["max_conversions"],
-            "maxPerWeek": pk["max_per_account_per_week"],
-            "requireConversionsInAccount": bool(pk.get("require_conversions_in_account", True)),
+        "keywordReview": {
+            "lookbackDays": kr["lookback_days"],
+            "topN": kr["top_keywords_listed"],
+            "minCostUsd": kr["propose_pause_when"]["min_cost_usd"],
+            "ctrUnderPct": kr["propose_pause_when"]["ctr_under_pct"],
         },
         "headlines": {
             "minImpressions": hl["min_impressions"],

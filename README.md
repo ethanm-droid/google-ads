@@ -41,11 +41,11 @@ python3 tools/build_ads_script.py
 node automation/tests/test_google_ads_script.js
 ```
 
-Then paste `automation/build/google_ads_script.js` into the script in Google Ads (see `automation/SETUP.md`). The build fails if a negative-keyword rule would block one of the account's own keywords.
+Then paste `automation/build/google_ads_script.js` into the script in Google Ads (see `automation/SETUP.md`). The build fails if a negative-keyword rule would block one of the account's own keywords, or if a budget cap would let a day's spend pass the account's hard limit.
 
 ## Roadmap
 1. ✅ Campaign built for manual import (Google Ads Editor)
 2. ⏳ Google Ads API access. The credentials work, but Google denied Explorer access for the Cloud project (Dec 2026). Next step: ask Google Ads API support to re-review. Until then, campaigns are created through Editor imports.
-3. ✅ Scheduled review as a Google Ads Script in the manager account (no API access needed): daily for 14 days after launch, then weekly. It applies the safe changes in `guardrails.yaml` within their limits, proposes the rest, and logs everything to a Google Sheet. It starts in report-only mode.
+3. ✅ Scheduled review as a Google Ads Script in the manager account (no API access needed): daily for 14 days after launch, then weekly. It applies the safe changes in `guardrails.yaml` within their limits, proposes the rest, and logs everything to a Google Sheet. It starts in report-only mode. It holds the 2933 Broadway budget at $40/day in every mode, so no day can go over $80, and it doesn't rely on conversions, which can't be tracked without access to the store's website.
 
 Never commit credentials (`google-ads.yaml`, `.env`); they're in `.gitignore`.

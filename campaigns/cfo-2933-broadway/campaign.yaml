@@ -78,11 +78,13 @@ campaign:
   name: "CFO 2933 Bway | Search | Eye Exams"
   type: Search
   status_on_import: Paused          # nothing spends until you review and enable
-  daily_budget_usd: 50
+  daily_budget_usd: 40              # Google spends at most 2x this in a day, so no day can pass $80
+  max_spend_per_day_usd: 80         # owner's hard limit (2026-12-04)
   bidding:
+    # Stays on Maximize clicks: conversions can't be tracked reliably (no owner access to the website,
+    # so no booking tag). Maximize conversions / target CPA would optimize toward incomplete data.
+    # The Google Ads Script moves the max CPC limit within $4-$10 (automation/guardrails.yaml).
     phase_1: { strategy: "Maximize clicks", max_cpc_limit_usd: 7.00 }
-    phase_2: { strategy: "Maximize conversions", switch_when: ">= 20 conversions in 30 days" }
-    phase_3: { strategy: "Maximize conversions + target CPA", target_cpa_usd: 45, switch_when: ">= 30 conversions in 30 days" }
   networks: { google_search: true, search_partners: false, display: false }
   location:
     type: radius

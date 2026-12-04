@@ -103,8 +103,9 @@ function baseWorld() {
       LAST_14_DAYS: { cost: 600, clicks: 140, impressions: 2400, conv: 11 },
       LAST_30_DAYS: { cost: 1100, clicks: 260, impressions: 5000, conv: 22 },
       LAST_MONTH: { cost: 1000, clicks: 240, impressions: 4700, conv: 20 },
+      YESTERDAY: { cost: 38, clicks: 9, impressions: 140, conv: 1 },
     },
-    campaigns: [{ id: '111', name: CAMPAIGN, channel: 'SEARCH', strategy: 'TARGET_SPEND', ceiling: 7, budget: 50,
+    campaigns: [{ id: '111', name: CAMPAIGN, channel: 'SEARCH', strategy: 'TARGET_SPEND', ceiling: 7, budget: 40,
       d7: { cost: 200, clicks: 50, conv: 5, avgCpc: 4, budgetLost: 0.02, rankLost: 0.4 } }],
     keywords: [
       { id: '1', text: 'eye exam', match: 'PHRASE', status: 'ENABLED', agId: '10', agName: 'Eye Exams - General', agStatus: 'ENABLED' },
@@ -115,10 +116,10 @@ function baseWorld() {
       { id: '5', text: 'warby parker eye exam', match: 'EXACT', status: 'ENABLED', agId: '30', agName: 'Competitor Test (PAUSED - week 3+)', agStatus: 'PAUSED' },
     ],
     keywordMetrics: [
-      { id: '1', agId: '10', agName: 'Eye Exams - General', text: 'eye exam', match: 'PHRASE', cost: 52.1, clicks: 18, conv: 0 },
-      { id: '2', agId: '10', agName: 'Eye Exams - General', text: 'eye doctor', match: 'PHRASE', cost: 41, clicks: 15, conv: 1 },
-      { id: '3', agId: '10', agName: 'Eye Exams - General', text: 'optometrist', match: 'PHRASE', cost: 39.99, clicks: 30, conv: 0 },
-      { id: '4', agId: '20', agName: 'DMV Vision Test', text: 'dmv eye test', match: 'PHRASE', cost: 60, clicks: 20, conv: 0 },
+      { id: '1', agId: '10', agName: 'Eye Exams - General', text: 'eye exam', match: 'PHRASE', cost: 52.1, clicks: 18, impressions: 1200, conv: 0 },
+      { id: '2', agId: '10', agName: 'Eye Exams - General', text: 'eye doctor', match: 'PHRASE', cost: 41, clicks: 15, impressions: 300, conv: 1 },
+      { id: '3', agId: '10', agName: 'Eye Exams - General', text: 'optometrist', match: 'PHRASE', cost: 39.99, clicks: 30, impressions: 2500, conv: 0 },
+      { id: '4', agId: '20', agName: 'DMV Vision Test', text: 'dmv eye test', match: 'PHRASE', cost: 60, clicks: 20, impressions: 1100, conv: 0 },
     ],
     searchTerms: [
       { term: 'eye doctor brooklyn', status: 'NONE', ag: 'Eye Exams - General', impressions: 40, clicks: 3, cost: 12.4 },
@@ -184,7 +185,7 @@ function baseWorld() {
 }
 
 function makeEnv(world) {
-  const calls = { queries: [], negAdds: [], campaignNegAdds: [], kwPaused: [], adsPaused: [], adsCreated: [], mutates: [],
+  const calls = { queries: [], negAdds: [], campaignNegAdds: [], kwPaused: [], adsPaused: [], adsCreated: [], mutates: [], budgets: [],
                   emails: [], logs: [], selected: [] };
   const now = new Date(world.now);
   const FakeDate = function (a) { return arguments.length ? new Date(a) : new Date(now.getTime()); };
@@ -302,7 +303,10 @@ function makeEnv(world) {
     },
     campaigns: function () {
       return { withIds: function (ids) { return { get: function () {
-        return iter(ids.map(function (id) { return { createNegativeKeyword: function (t) { calls.campaignNegAdds.push({ id: id, text: t }); } }; }));
+        return iter(ids.map(function (id) {
+          return { createNegativeKeyword: function (t) { calls.campaignNegAdds.push({ id: id, text: t }); },
+                   getBudget: function () { return { setAmount: function (a) { calls.budgets.push({ id: String(id), amount: a }); } }; } };
+        }));
       } }; } };
     },
     keywords: function () {
@@ -418,9 +422,14 @@ test('live run makes exactly the allowed changes', function () {
   assert.ok(/"eye exam cost": 5 clicks, \$25.00/.test(report), 'unmatched term summed across ad groups for review');
   assert.ok(!/harlem nj/.test(report), 'excluded search term ignored');
 
-  // keyword pauses: the last enabled keyword in a group is never paused
-  assert.deepStrictEqual(c.kwPaused, ['1']);
-  assert.ok(/Pause the keyword "dmv eye test".*last enabled keyword in its ad group/.test(report));
+  // keywords are never paused automatically (no reliable conversions); weak ones are proposed
+  assert.deepStrictEqual(c.kwPaused, []);
+  assert.ok(/NEEDS YOUR APPROVAL[\s\S]*Pause the keyword "eye exam" \[phrase\] in Eye Exams - General: \$52.10, 18 clicks, CTR 1.5%/.test(report));
+  assert.ok(/Pause the keyword "dmv eye test".*CTR 1.8%.*last enabled keyword in its ad group/.test(report));
+  assert.ok(!/Pause the keyword "optometrist"/.test(report), 'under $40 is not proposed');
+  assert.ok(!/Pause the keyword "eye doctor"/.test(report), 'healthy CTR is not proposed');
+  assert.ok(/WHERE THE MONEY WENT[\s\S]*"dmv eye test" \[phrase\] in DMV Vision Test: \$60.00, 20 clicks, CTR 1.8%, avg CPC \$3.00 \(31% of spend\)/.test(report));
+  assert.deepStrictEqual(c.budgets, [], 'budget at the cap is left alone');
 
   // ended/unapproved offer (ACUVUE) -> ad paused; disapproved headline swapped; weak headline swapped
   assert.ok(c.adsPaused.indexOf('3000') >= 0, 'ACUVUE ad paused');
@@ -444,17 +453,18 @@ test('live run makes exactly the allowed changes', function () {
   assert.strictEqual(c.mutates[1].campaignOperation.update.targetSpend.cpcBidCeilingMicros, '8000000');
   assert.ok(/max CPC limit of "CFO 2933 Bway \| Search \| Eye Exams" from \$7.00 to \$8.00/.test(report));
 
-  // proposals, never actions
-  assert.ok(/22 conversions in 30 days.*Switch "CFO 2933 Bway \| Search \| Eye Exams" from Maximize clicks to Maximize conversions/.test(report));
+  // nothing conversion-based is proposed
+  assert.ok(!/Maximize conversions|target cost per conversion|0 conversions recorded/.test(report));
 
   // log + email
   const log = env.book().getSheetByName('Log').data;
-  assert.strictEqual(log.length, 1 + 22 + 10, 'header + old rows + 10 new changes');
+  assert.strictEqual(log.length, 1 + 22 + 9, 'header + old rows + 9 new changes');
   assert.ok(log.slice(23).every(function (r) { return r[5] === 'done'; }));
   assert.strictEqual(c.emails.length, 1);
   assert.strictEqual(c.emails[0].to, 'owner@example.com');
-  assert.ok(/^Google Ads Wed Dec 9, 2026: 10 changes, \d+ for you$/.test(c.emails[0].subject), c.emails[0].subject);
-  assert.ok(/day 10\)/.test(report) && /Last 7 days: \$200.00 of \$350.00 budget \(57%\)/.test(report));
+  assert.ok(/^Google Ads Wed Dec 9, 2026: 9 changes, \d+ for you$/.test(c.emails[0].subject), c.emails[0].subject);
+  assert.ok(/day 10\)/.test(report) && /Last 7 days: \$200.00 of \$280.00 budget \(71%\), 50 clicks, CTR 5.6%/.test(report));
+  assert.ok(/Yesterday: \$38.00 \(hard limit \$80.00\/day\)/.test(report));
   assert.ok(env.book().getSheetByName('Latest report').data.length > 10);
   assert.deepStrictEqual(c.selected, [ACCOUNT]);
 });
@@ -469,7 +479,7 @@ test('report-only changes nothing and says what it would do', function () {
   assert.strictEqual(env.book().getSheetByName('Log').data.length, 23, 'nothing logged');
   const e = c.emails[0];
   if (process.env.SHOW_REPORT) console.log('\nSubject: ' + e.subject + '\n\n' + e.body + '\n');
-  assert.ok(/^Google Ads \(report-only\) .*: 10 proposed changes/.test(e.subject), e.subject);
+  assert.ok(/^Google Ads \(report-only\) .*: 9 proposed changes/.test(e.subject), e.subject);
   assert.ok(/CHANGES IT WOULD MAKE/.test(e.body) && /Mode: REPORT-ONLY/.test(e.body));
   assert.strictEqual((e.body.match(/Add phrase negative/g) || []).length, 5, 'weekly cap applies in report-only too');
 });
@@ -508,16 +518,35 @@ test('pause switch stops everything', function () {
   assert.strictEqual(c.emails.length, 0);
 });
 
-test('no conversions in the account: keyword pauses become proposals', function () {
+test('works with no conversions at all: nothing relies on them', function () {
   const w = liveWorld();
   w.totals.LAST_30_DAYS.conv = 0;
+  w.totals.LAST_7_DAYS.conv = 0;
   w.book = existingBook(w);
   const c = makeEnv(w).run();
-  assert.deepStrictEqual(c.kwPaused, []);
   const body = c.emails[0].body;
-  assert.ok(/Pause the keyword "eye exam".*conversion tracking may not be working/.test(body));
-  assert.ok(/0 conversions recorded in 30 days/.test(body));
-  assert.ok(!/Switch .* to Maximize conversions/.test(body));
+  assert.deepStrictEqual(c.kwPaused, []);
+  assert.ok(!/conversion tracking may not be working|0 conversions recorded/.test(body));
+  assert.ok(!/tracked conversions/.test(body.split('WHERE THE MONEY WENT')[0]), 'no conversion figures when there are none');
+  assert.strictEqual(c.negAdds.length, 5, 'negatives still run');
+});
+
+test('budget above the cap is set back to $40, even in report-only mode', function () {
+  const w = liveWorld();
+  w.settings.mode = 'report-only';
+  w.campaigns[0].budget = 75;
+  w.totals.YESTERDAY.cost = 95;
+  w.book = existingBook(w);
+  const env = makeEnv(w);
+  const c = env.run();
+  assert.deepStrictEqual(c.budgets, [{ id: '111', amount: 40 }]);
+  const body = c.emails[0].body;
+  assert.ok(/ALERTS[\s\S]*Done \(the budget cap applies in every mode\): Set the daily budget of "CFO 2933 Bway \| Search \| Eye Exams" back from \$75.00 to \$40.00/.test(body));
+  assert.ok(/Yesterday's spend was \$95.00, over the \$80.00 daily limit/.test(body));
+  const log = env.book().getSheetByName('Log').data;
+  assert.deepStrictEqual(log[log.length - 1].slice(2, 4).concat(log[log.length - 1][5]), ['budget_cap', CAMPAIGN, 'done']);
+  assert.strictEqual(c.negAdds.length + c.mutates.length + c.adsCreated.length, 0, 'everything else stays report-only');
+  assert.ok(/Last 7 days: \$200.00 of \$280.00 budget/.test(body), 'budget figures use the corrected $40');
 });
 
 test('after day 14, a non-Monday runs only the daily checks', function () {
@@ -540,7 +569,7 @@ test('Monday after day 14: reach and competitor-test proposals, monthly summary'
   const body = makeEnv(w).run().emails[0].body;
   assert.ok(/Reach: spent 86% of budget/.test(body) === false, 'no reach proposal at 86%');
   assert.ok(/Enable the paused ad group "Competitor Test \(PAUSED - week 3\+\)"\?.*"lenscrafters", "warby parker", "warby"/.test(body));
-  assert.ok(/Last month: \$1,000.00, 240 clicks, 20 conversions, \$50.00 per conversion \(target \$45.00: above target\)/.test(body));
+  assert.ok(/Last month: \$1,000.00, 240 clicks, CTR 5.1%, avg CPC \$4.17, 20 tracked conversions \(calls; website bookings are not tracked\)/.test(body));
 });
 
 test('underspend proposes widening the radius', function () {
@@ -550,7 +579,7 @@ test('underspend proposes widening the radius', function () {
   w.totals.LAST_14_DAYS.cost = 300;
   w.book = existingBook(w);
   const body = makeEnv(w).run().emails[0].body;
-  assert.ok(/Reach: spent 43% of budget over the last 14 days.*Widen the location radius from 1.5 km/.test(body));
+  assert.ok(/Reach: spent 54% of budget over the last 14 days.*Widen the location radius from 1.5 km/.test(body));
 });
 
 test('not live yet: daily checks only, no review', function () {
@@ -562,13 +591,13 @@ test('not live yet: daily checks only, no review', function () {
   assert.ok(/campaign is not live yet/.test(c.emails[0].body));
 });
 
-test('budget over the cap raises an alert and nothing touches the budget', function () {
+test('budget cap in live mode is a normal change', function () {
   const w = liveWorld();
-  w.campaigns[0].budget = 75;
+  w.campaigns[0].budget = 50;
   w.book = existingBook(w);
   const c = makeEnv(w).run();
-  assert.ok(/daily budgets adding up to \$75.00, above the \$50.00\/day cap/.test(c.emails[0].body));
-  assert.ok(c.mutates.every(function (m) { return !m.campaignOperation.update.amountMicros; }));
+  assert.deepStrictEqual(c.budgets, [{ id: '111', amount: 40 }]);
+  assert.ok(/CHANGES MADE[\s\S]*Set the daily budget .* back from \$50.00 to \$40.00/.test(c.emails[0].body));
 });
 
 test('runs inside the client account too', function () {

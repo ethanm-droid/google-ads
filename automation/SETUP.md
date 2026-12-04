@@ -10,17 +10,19 @@ Expect it to take about 20 minutes, plus a week of reading report-only emails be
 |---|---|
 | Days 1–14 after the campaign starts spending: **every day** | Full review |
 | After day 14: **Mondays** | Full review; on the first Monday of the month, also last month's summary |
-| **Every day**, whatever the day | Pauses ads that mention an offer `campaign.yaml` marks ended or not approved, fixes disapproved headlines, alerts if daily budgets go over the cap |
+| **Every day**, whatever the day | Holds the daily budget at **$40** (in every mode, report-only included), alerts if a day ever went over **$80**, pauses ads that mention an offer `campaign.yaml` marks ended or not approved, fixes disapproved headlines |
 
 **The full review covers:**
 - **Negative keywords:** adds phrase negatives for clearly irrelevant searches (jobs, products the store doesn't sell, online-only sellers, competitor names, other neighborhoods), up to 25 a week. It never adds one that would block one of your keywords, or one matching a search that converted.
-- **Keywords:** pauses any keyword that spent $40+ with 15+ clicks and 0 conversions in 30 days, up to 5 a week. It never pauses the last enabled keyword in an ad group.
+- **Keywords:** lists where the money went (top keywords by spend) and proposes pausing any keyword that spent $40+ in 30 days with a CTR under 2%. It never pauses keywords itself, because conversions can't be tracked reliably.
 - **Headlines:** swaps headlines Google rates "Low" after 2,000+ impressions, using only headlines already approved in `campaign.yaml`, at most 3 per ad per month. Google doesn't allow editing an ad, so it creates a copy with the swap and pauses the old ad.
 - **Max CPC limit:** while bidding is Maximize clicks, moves the limit by $1 at most once a week, within $4–$10.
-- **Proposals:** budget, bidding-strategy switch, radius change, and turning on Competitor Test. These are only ever suggested.
+- **Proposals:** radius change and turning on Competitor Test. These are only ever suggested.
 - **Report:** everything goes into an email and into a Google Sheet that also holds the settings and a log of every change.
 
-**What it never touches:** billing, users and access, account settings, budgets, bidding strategy, targeting, new campaigns or ad groups, new ad claims. It never deletes anything (it only pauses), and never uses broad match, Display or Search Partners.
+**Budget:** $40/day, and no day can cost more than $80. Google spends at most 2× the daily budget in a day. If anyone raises the budget, the next morning's run sets it back to $40 and emails an alert.
+
+**What it never touches:** billing, users and access, account settings, budget increases, bidding strategy, targeting, new campaigns or ad groups, new ad claims. It never deletes anything (it only pauses), and never uses broad match, Display or Search Partners.
 
 ## Before you start
 - You can sign in to the **manager account 260-160-7462**.
@@ -67,7 +69,7 @@ The **Settings** tab has three settings:
 
 | Setting | Set it to | Meaning |
 |---|---|---|
-| Mode | leave at `report-only` for now | `report-only`: email what it would do. `live`: make the changes. |
+| Mode | leave at `report-only` for now | `report-only`: email what it would do (the $40 budget cap is still enforced). `live`: make the changes. |
 | Email report to | your email address(es), comma-separated | where the report goes |
 | Pause everything | `no` | `yes` stops the script completely: no changes, no emails |
 
@@ -114,28 +116,32 @@ The script decides each morning whether it's a review day, so Daily is right eve
 2. Open the script in Google Ads, select everything, paste the new `automation/build/google_ads_script.js`, then **Save**. Your settings and log are kept.
 3. **If an offer ends:** the script pauses the offer ad on its next run after you paste the update. To stop it the same day without waiting, pause it yourself: **Ads → filter Label = Offer: Frames 50% + $99 pair → Pause**.
 
-## Review these before going live
-I added or tightened these when turning `guardrails.yaml` into rules a script can follow. They're your call:
-- **"Clearly irrelevant" phrase lists** (`irrelevant_phrases`) and the **neighborhoods outside the radius** (`other_places`). A phrase is only added after a real search matched it.
-- **Max CPC rule:** the draft gave the $1 step and $4–$10 range but no trigger. I used these:
+## Rules in effect (confirmed 2026-12-04)
+- **Budget:** $40/day cap, $80/day hard limit. The build refuses to produce a script whose cap could let Google pass the limit.
+- **No reliance on conversions.** We don't have owner access to the website, so conversions are incomplete:
+  - keywords are only proposed for pausing, never paused automatically
+  - bidding stays on Maximize clicks
+  - reports show spend, clicks, CTR and cost per click, plus tracked calls if any
+- **"Clearly irrelevant" phrase lists** (`irrelevant_phrases`) and **neighborhoods outside the radius** (`other_places`). A phrase is only added after a real search matched it.
+- **Max CPC rule:** move $1 at most once a week, within $4–$10:
   - **raise** when the last 7 days spent under 85% of budget and lost 30%+ of impressions to ad rank;
   - **lower** when 20%+ of impressions were lost to budget and the average CPC is 75%+ of the limit.
-- **Conversion safety check:** if the whole account recorded 0 conversions in 30 days, keyword pauses become proposals. Zero usually means tracking isn't set up yet, not that every keyword is bad.
-- **Headline swaps** use only headlines from the same ad group in `campaign.yaml`, or ones used in 2+ ad groups (store-level claims such as "35+ Insurance Plans Accepted"). Pinned offer and fine-print lines are never swapped.
+- **Headline swaps** use only headlines from the same ad group in `campaign.yaml`, or ones used in 2+ ad groups. Pinned offer and fine-print lines are never swapped.
 
 ## For maintainers
 ```bash
 python3 tools/build_ads_script.py                 # validate + regenerate automation/build/google_ads_script.js
-node automation/tests/test_google_ads_script.js   # 13 offline tests against a simulated account
+node automation/tests/test_google_ads_script.js   # 14 offline tests against a simulated account
 ```
 
 **What the build checks:**
 - every rule phrase against every keyword in the account (enabled or paused), so it fails rather than block one of your own keywords
+- that 2× the budget cap stays within the hard daily limit
 - that each account's `campaign.yaml` matches its customer ID
 
 **What the tests cover:**
 - weekly caps, keyword conflicts, protecting searches that converted
-- the last-keyword rule and the conversion-tracking safety check
+- keyword proposals, the budget cap in every mode, the over-$80 alert, and running with no conversions
 - offers, disapprovals and Low-rated headlines
 - the max CPC step, proposals
 - report-only vs live, preview, the pause switch, and the first run

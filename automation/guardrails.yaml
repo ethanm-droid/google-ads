@@ -50,17 +50,12 @@ auto:   # done without asking; logged in the Google Sheet and in Google Ads chan
         "jcpenney optical"]
     report_unmatched_terms_with: { min_clicks: 3, min_cost_usd: 15 }   # listed for you, never auto-added
 
-  pause_keywords:
-    # cost >= $40 AND clicks >= 15 AND 0 conversions in the last 30 days
-    lookback_days: 30
-    min_cost_usd: 40
-    min_clicks: 15
-    max_conversions: 0
-    never: "the last enabled keyword in an ad group"
-    max_per_account_per_week: 5
-    # Safety: if the whole account recorded 0 conversions in the period, conversion tracking is
-    # probably not working yet, so these become proposals instead of pauses.
-    require_conversions_in_account: true
+  enforce_budget_cap:
+    # Runs every day and in EVERY mode, report-only included. Google can spend up to 2x a
+    # campaign's daily budget on a single day, so holding the budget at daily_budget_cap_usd is
+    # what guarantees max_spend_per_day_usd. If anyone raises a budget above the cap, the next
+    # run sets it back and emails an alert. Budgets below the cap are left alone.
+    every_mode: true
 
   replace_weak_headlines:
     # headline rated "Low" after 2,000+ impressions
@@ -82,10 +77,20 @@ auto:   # done without asking; logged in the Google Sheet and in Google Ads chan
   fix_disapproved_ads: "swap the headline Google flagged for an approved one (same rules as weak headlines); anything else is reported"
   pause_offer_ads: "any enabled ad mentioning an offer that campaign.yaml marks ended (use_in_ads: false or a past end date)"
 
+# Conversions can't be tracked reliably (we don't have owner access to the store's website, so the
+# booking tag can't be added), so nothing here relies on conversions, keywords are never paused
+# automatically, and bidding stays on Maximize clicks. Each review lists where the money went
+# and proposes pausing keywords whose ads rarely get clicked.
+keyword_review:
+  lookback_days: 30
+  top_keywords_listed: 5
+  propose_pause_when: { min_cost_usd: 40, ctr_under_pct: 2.0 }
+
 needs_approval:   # proposed in the report; nothing happens until you say yes
-  - "any budget change, in any account"
+  - "any budget change, in any account (the script only ever sets a budget back DOWN to its cap)"
+  - "pausing keywords (proposed when one spends $40+ in 30 days with a CTR under 2%)"
   - "moving budget between locations"
-  - "bidding strategy change (e.g. switch to Maximize conversions / target CPA)"
+  - "bidding strategy change (stays on Maximize clicks while conversions can't be tracked)"
   - "location radius or targeting change"
   - "new campaigns or ad groups; enabling paused ad groups (e.g. Competitor Test)"
   - "any new claim or offer in ad copy"
@@ -105,7 +110,8 @@ accounts:
   "241-134-1842":
     name: "Cohen's Fashion Optical - 2933 Broadway"
     spec: "campaigns/cfo-2933-broadway/campaign.yaml"
-    daily_budget_cap_usd: 50
+    daily_budget_cap_usd: 40      # held here every day, in every mode
+    max_spend_per_day_usd: 80     # hard limit: 2 x $40 is the most Google can spend in a day
     negative_list: "CFO228 negatives"      # the shared list from LAUNCH.md Step 4
     # Places outside the 1.5 km radius. Searches naming them want a store there, not at 114th St.
     other_places: ["brooklyn", "queens", "bronx", "staten island", "new jersey", "nj", "jersey city",

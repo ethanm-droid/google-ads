@@ -33,7 +33,7 @@ You don't need to manage the profile. Google Ads can send its owner a link reque
 
 After corporate approves the Business Profile link, open **Goals → Conversions → Summary** and set **"Local actions – Directions"** to **Primary**.
 
-**Website bookings:** email Cohen's web team:
+**Website bookings** (only if corporate will do it; without it, conversions stay incomplete and the automation doesn't rely on them). Email Cohen's web team:
 > Hi — we're running Google Ads for the 2933 Broadway store (#228). Four requests:
 > 1. Please approve the Google Ads link request for the 2933 Broadway Business Profile (or add me as a Manager of that listing).
 > 2. Please add a Google Ads conversion tag in GTM-PTDHRPD that fires when an appointment is completed in scheduler.cohensfashionoptical.com/cfo/228. I'll send the conversion ID and label.
@@ -47,7 +47,7 @@ Google Ads Editor is Google's free desktop app (Windows/Mac). It imports the who
 2. Left panel **Campaigns → + Add campaign → Search**. In the edit panel on the right:
    - **Campaign name:** `CFO 2933 Bway | Search | Eye Exams` (exactly this; the import file matches on the name)
    - **Status:** Paused
-   - **Budget:** 50.00, Daily
+   - **Budget:** 40.00, Daily. Hard limit: Google spends at most 2x the daily budget in a day, so no day can pass $80. Don't raise it: the automation script sets it back to $40.
    - **Bid strategy:** Maximize clicks, **Max CPC bid limit: 7.00**
    - **Networks:** Google Search only. Untick *Search partners* and *Display Network*.
    - **Languages:** English, Spanish, Russian
@@ -88,8 +88,11 @@ Google Ads Editor is Google's free desktop app (Windows/Mac). It imports the who
 ## Step 7: Go live
 Enable the campaign: **Campaigns → status dot → Enabled**. Leave **Competitor Test (PAUSED)** off until week 3+.
 
-## After launch (me, through the API or your exports)
-- **Days 1–14, daily:** read search terms, add negative keywords, fix rejected ads, check spending pace.
-- **Weekly:** search terms, location report (radius check), ad asset performance, budget pacing, written report.
-- **Week 3+:** if budget is left over, turn on the Competitor Test group. Move to Maximize conversions at 20+ conversions.
-- **Monthly:** cost per lead vs the $45 target, booking count from the scheduler (`utm_source=google`), recommendations.
+## After launch: the Google Ads Script (setup in `automation/SETUP.md`)
+- **Every day:** holds the budget at $40, pauses ads mentioning an ended offer, fixes disapproved headlines.
+- **Days 1–14, daily; then Mondays:** adds negative keywords from search terms, swaps Low-rated headlines, steps the max CPC limit, and emails a report covering:
+  - where the money went
+  - keywords and search terms to judge
+  - proposals
+- **Week 3+:** if budget is left over, the report proposes turning on the Competitor Test group. Bidding stays on Maximize clicks.
+- **Monthly (first Monday):** last month's spend, clicks, CTR and cost per click. Compare with the store's count of new patients from Google.
