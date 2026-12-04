@@ -15,9 +15,14 @@ campaigns/
       validation_report.txt
 tools/
   build_campaign.py           validate + generate build/
+  build_ads_script.py         generate the Google Ads Script from guardrails.yaml + campaign.yaml
   generate_refresh_token.py   run on your own computer once, to create the API login token
 automation/
   guardrails.yaml             what automation may change alone / with approval / never
+  SETUP.md                    step-by-step: install the Google Ads Script in the manager account
+  google_ads_script.template.js   the script's code (edit this, not build/)
+  build/google_ads_script.js  generated; paste this into Google Ads
+  tests/                      offline tests against a simulated account (node)
 ```
 
 ## Rebuild after editing a campaign
@@ -29,9 +34,18 @@ python3 tools/build_campaign.py campaigns/cfo-2933-broadway
 
 The script exits non-zero if any headline, description, path or asset is over Google's character limits, if copy contains a phone number, `!` in a headline or an expired offer, if a claim like "35+ plans" exceeds the store's real list, or if a negative keyword would block one of our own keywords.
 
+## Rebuild the Google Ads Script after editing guardrails or a campaign
+
+```bash
+python3 tools/build_ads_script.py
+node automation/tests/test_google_ads_script.js
+```
+
+Then paste `automation/build/google_ads_script.js` into the script in Google Ads (see `automation/SETUP.md`). The build fails if a negative-keyword rule would block one of the account's own keywords.
+
 ## Roadmap
 1. ✅ Campaign built for manual import (Google Ads Editor)
-2. ⏳ Google Ads API access (developer token, OAuth), then scripts that read `campaign.yaml` to create and update the campaign directly
-3. ⏳ Scheduled weekly review: pull performance and search terms, apply safe changes within limits, flag big ones for approval
+2. ⏳ Google Ads API access. The credentials work, but Google denied Explorer access for the Cloud project (Dec 2026). Next step: ask Google Ads API support to re-review. Until then, campaigns are created through Editor imports.
+3. ✅ Scheduled review as a Google Ads Script in the manager account (no API access needed): daily for 14 days after launch, then weekly. It applies the safe changes in `guardrails.yaml` within their limits, proposes the rest, and logs everything to a Google Sheet. It starts in report-only mode.
 
 Never commit credentials (`google-ads.yaml`, `.env`); they're in `.gitignore`.
