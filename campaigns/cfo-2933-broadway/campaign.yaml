@@ -70,7 +70,7 @@ business:
 
 account:
   customer_id: "241-134-1842"        # Google Ads account (received 2026-12-02)
-  manager_customer_id: null          # set once the manager (MCC) account exists; used as login-customer-id
+  manager_customer_id: "260-160-7462" # used as login-customer-id
   time_zone: "America/New_York"
   currency: "USD"
 

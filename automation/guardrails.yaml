@@ -44,6 +44,8 @@ never:
   - "broad match keywords, Display Network, Search Partners"
   - "copying changes from one location's account to another's without approval"
 
+manager_account: "260-160-7462"
+
 accounts:
   "241-134-1842":
     name: "Cohen's Fashion Optical - 2933 Broadway"
