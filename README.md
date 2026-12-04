@@ -15,6 +15,9 @@ campaigns/
       validation_report.txt
 tools/
   build_campaign.py           validate + generate build/
+  generate_refresh_token.py   run on your own computer once, to create the API login token
+automation/
+  guardrails.yaml             what automation may change alone / with approval / never
 ```
 
 ## Rebuild after editing a campaign

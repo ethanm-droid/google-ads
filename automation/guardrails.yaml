@@ -1,0 +1,52 @@
+# What the automation may change on its own, what needs your approval, and what it never touches.
+# Applies to every account under the manager account unless an account overrides it below.
+# DRAFT: confirm or edit before automation is switched on.
+
+schedule:
+  first_14_days_after_launch: "daily, ~7:40 AM ET"
+  after_that: "weekly, Monday ~7:40 AM ET"
+  monthly_report: "first Monday of the month"
+
+auto:   # done without asking, logged in reports/<account>/ and Google Ads change history
+  add_negative_keywords:
+    from: "search terms report, last 7-30 days"
+    when: "search is clearly irrelevant: jobs/schooling, products the store doesn't sell, other cities, online-only sellers, competitor names"
+    match_types: [exact, phrase]
+    max_per_account_per_week: 25
+  pause_keywords:
+    when: "cost >= $40 AND clicks >= 15 AND 0 conversions in the last 30 days"
+    never: "the last enabled keyword in an ad group"
+    max_per_account_per_week: 5
+  replace_weak_headlines:
+    when: "headline rated 'Low' after 2,000+ impressions"
+    using: "only claims already approved in that account's campaign.yaml"
+    max_per_ad_per_month: 3
+  max_cpc_limit:   # only while bidding is "Maximize clicks"
+    step: "+/- $1 per week"
+    range: ["$4.00", "$10.00"]
+  fix_disapproved_ads: "reword within approved claims and resubmit"
+  pause_offer_ads: "the same day you say an offer has ended"
+
+needs_approval:   # proposed in the report; nothing happens until you say yes
+  - "any budget change, in any account"
+  - "moving budget between locations"
+  - "bidding strategy change (e.g. switch to Maximize conversions / target CPA)"
+  - "location radius or targeting change"
+  - "new campaigns or ad groups; enabling paused ad groups (e.g. Competitor Test)"
+  - "any new claim or offer in ad copy"
+  - "conversion action changes"
+
+never:
+  - "billing, payment methods, invoices"
+  - "users and access levels"
+  - "account settings (time zone, currency, auto-tagging, auto-apply recommendations)"
+  - "deleting anything (pause only, so every change can be undone)"
+  - "broad match keywords, Display Network, Search Partners"
+  - "copying changes from one location's account to another's without approval"
+
+accounts:
+  "241-134-1842":
+    name: "Cohen's Fashion Optical - 2933 Broadway"
+    spec: "campaigns/cfo-2933-broadway/campaign.yaml"
+    daily_budget_cap_usd: 50
+  # The two existing locations are added here after the first read-only audit.
