@@ -47,7 +47,7 @@
 ## Call asset
 
 - Phone: (212) 662-0400 (United States)
-- Conversion action: Calls from ads (60+ seconds)
+- Conversion action: Calls from ads 60s+
 - Schedule: Mon-Fri 10:00-17:45; Saturday 10:00-16:45
 
 ## Location asset
