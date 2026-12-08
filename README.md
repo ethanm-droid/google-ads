@@ -16,12 +16,16 @@ campaigns/
 tools/
   build_campaign.py           validate + generate build/
   build_ads_script.py         generate the Google Ads Script from guardrails.yaml + campaign.yaml
+  build_setup_script.py       generate the one-time campaign builder (website path, LAUNCH.md Step 4)
   generate_refresh_token.py   run on your own computer once, to create the API login token
 automation/
   guardrails.yaml             what automation may change alone / with approval / never
   SETUP.md                    step-by-step: install the Google Ads Script in the manager account
   google_ads_script.template.js   the script's code (edit this, not build/)
   build/google_ads_script.js  generated; paste this into Google Ads
+  create_campaign_script.template.js   one-time builder: adds ad groups, keywords and ads to a
+                              campaign created in the website (edit this, not build/)
+  build/create_campaign_script.js   generated; paste once if you skip Google Ads Editor
   tests/                      offline tests against a simulated account (node)
 ```
 
@@ -39,6 +43,8 @@ The script exits non-zero if any headline, description, path or asset is over Go
 ```bash
 python3 tools/build_ads_script.py
 node automation/tests/test_google_ads_script.js
+python3 tools/build_setup_script.py
+node automation/tests/test_create_campaign_script.js
 ```
 
 Then paste `automation/build/google_ads_script.js` into the script in Google Ads (see `automation/SETUP.md`). The build fails if a negative-keyword rule would block one of the account's own keywords, or if a budget cap would let a day's spend pass the account's hard limit.

@@ -61,6 +61,33 @@ Google Ads Editor is Google's free desktop app (Windows/Mac). It imports the ad 
 4. **Import:** **Account → Import → From file…**, then choose `editor_import.csv`. The preview should show no new campaign, 8 ad groups, 134 keywords, 71 ad-group negative keywords and 9 ads, including the labeled frames/$99 offer ad. Click **Finish and review changes → Keep**.
 5. Click **Check changes** and fix anything red, then **Post**.
 
+## Step 4 (website instead of Editor)
+Use this only if you build the campaign in the Google Ads website rather than Editor. The wizard can't import a file, so you publish the campaign almost empty, pause it, and a one-time script adds the 8 ad groups, 134 keywords, 71 ad-group negatives and 9 ads.
+
+1. **Wizard settings** (ads.google.com, account 241-134-1842, **Campaigns → + → New campaign**):
+   - **Objective:** Create a campaign without a goal's guidance (or Website traffic). Type: **Search**.
+   - **Campaign name:** `CFO 2933 Bway | Search | Eye Exams` (exactly this; the script finds the campaign by name)
+   - **Website / Final URL:** `https://www.cohensfashionoptical.com/locations/2933-broadway/#schedule`. It must be the 2933 Broadway page, not another store's.
+   - **Bidding:** Maximize clicks, tick **Set a maximum cost per click bid limit**: **$7.00**
+   - **Networks:** untick **Search partners** and **Display Network**
+   - **Locations:** Enter another location → Advanced search → **Radius**: `2933 Broadway, New York, NY 10025`, **1.5 km**. Location options: **Presence** only. Not "United States".
+   - **Languages:** English, Spanish, Russian. **Audience segments:** none.
+   - **More settings:** Ad schedule **All days 06:00–23:00**. **Start date:** tomorrow, so nothing can spend before you pause it. **Campaign URL options → Final URL suffix:** `utm_source=google&utm_medium=cpc&utm_campaign=cfo228_search_eye_exams&utm_content={adgroupid}&utm_term={keyword}`
+   - **AI Max:** off. **Text customization** and **Final URL expansion:** both **off**. **Broad match keywords:** off.
+   - **Keywords and ads:**
+     - Name the ad group `Eye Exams - General`.
+     - Leave keywords empty. If the wizard won't publish without one, add only `[eye exam near me]`.
+     - Delete the ad the wizard wrote. If it won't publish without an ad, keep it but set its Final URL to the 2933 Broadway page; the script pauses it.
+   - **Budget:** **$40.00** a day.
+2. **Publish**, then right away: **Campaigns → click the campaign's status dot → Paused**.
+3. **Add the rest with the one-time script:**
+   1. Copy `automation/build/create_campaign_script.js` on GitHub (branch `claude/gifted-meitner-ovtbp0`; use the **Copy raw file** button).
+   2. In Google Ads open **Tools → Bulk actions → Scripts → + → New script**. The manager account (260-160-7462) or the 2933 Broadway account both work. Name it `One-time campaign builder` and replace the sample code with the paste.
+   3. Click **Authorize**, then **Preview**. Read the **Logs**: it should say it would create 8 ad groups, 134 keywords (133 if you added `[eye exam near me]`), 71 negative keywords and 9 ads, and pause the wizard's ad.
+   4. Click **Run**. If it says **STOPPED**, do what it says and run it again; it only adds what's missing, so running it twice is safe.
+   5. Once it reports no errors, delete the script (or just never schedule it). It has nothing more to do.
+4. Continue with Step 5. The campaign stays paused until Step 7.
+
 ## Step 5: Finish in the Google Ads website (about 20 min)
 Open the campaign at ads.google.com in account 241-134-1842. If a menu isn't where described, type its name in the search bar at the top.
 1. **Location:** **Campaign → Settings → Locations → Enter another location → Advanced search → Radius**. Enter `2933 Broadway, New York, NY 10025`, **1.5 km**, then **Add → Save**. Under **Location options**, choose **Presence: People in or regularly in your included locations**.
