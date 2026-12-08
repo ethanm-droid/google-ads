@@ -47,7 +47,7 @@ After corporate approves the Business Profile link, open **Goals → Conversions
 Google Ads Editor is Google's free desktop app (Windows/Mac). It imports the ad groups, keywords and ads in one go.
 1. Download the files from GitHub (branch `claude/gifted-meitner-ovtbp0`, folder `campaigns/cfo-2933-broadway/`): `build/editor_import.csv`, `build/campaign_negatives.txt`, `build/assets.md`, and the two photos in `images/`.
 2. Install Editor from ads.google.com/home/tools/ads-editor. Open it, click **Add**, sign in, pick account **241-134-1842** and download it.
-3. Select **Campaigns** in the list on the left, click **+ Add campaign** and choose **Search**. In the edit panel on the right, set:
+3. Select **Campaigns** in the list on the left, click **+ Add campaign** and choose **Search**. If it asks for an objective, choose **Create a campaign without a goal's guidance**, or **Website traffic** if that option isn't offered. Don't choose Sales or Leads: they steer toward conversion-based bidding, which can't work without website tracking. In the edit panel on the right, set:
    - **Campaign name:** `CFO 2933 Bway | Search | Eye Exams` (exactly this; the import file matches on the name)
    - **Status:** Paused
    - **Budget:** 40.00, Daily. Hard limit: Google spends at most 2x the daily budget in a day, so no day can pass $80. Don't raise it: the automation script sets it back to $40.
@@ -55,8 +55,10 @@ Google Ads Editor is Google's free desktop app (Windows/Mac). It imports the ad 
    - **Networks:** Google Search only. Untick *Search partners* and *Display Network*.
    - **Languages:** English, Spanish, Russian
    - **Ad schedule:** every day 6:00 AM – 11:00 PM
+   - **AI Max, text customization ("text asset automation") and Final URL expansion:** all **Off**. Editor 2.14+ turns them on for new Search campaigns. Left on, Google matches much broader searches and writes its own ad text.
+   - **Broad match keywords:** Off
    - **Final URL suffix:** `utm_source=google&utm_medium=cpc&utm_campaign=cfo228_search_eye_exams&utm_content={adgroupid}&utm_term={keyword}`
-4. **Import:** **Account → Import → From file…**, then choose `editor_import.csv`. The preview should show 8 ad groups, 134 keywords and 9 ads, including the labeled frames/$99 offer ad. Click **Finish and review changes → Keep**.
+4. **Import:** **Account → Import → From file…**, then choose `editor_import.csv`. The preview should show no new campaign, 8 ad groups, 134 keywords, 71 ad-group negative keywords and 9 ads, including the labeled frames/$99 offer ad. Click **Finish and review changes → Keep**.
 5. Click **Check changes** and fix anything red, then **Post**.
 
 ## Step 5: Finish in the Google Ads website (about 20 min)
@@ -82,7 +84,7 @@ Open the campaign at ads.google.com in account 241-134-1842. If a menu isn't whe
 - **don't use photos customers posted on Google Maps:** those belong to the people who took them
 
 ## Step 6: Checks before launch
-1. **Campaign → Settings:** budget $40.00/day, Maximize clicks with a $7.00 limit, Google Search only, 1.5 km around 2933 Broadway, Presence.
+1. **Campaign → Settings:** budget $40.00/day, Maximize clicks with a $7.00 limit, Google Search only, 1.5 km around 2933 Broadway, Presence, **AI Max off**.
 2. **Ads** tab: no ad says *Disapproved*. *Under review* is normal; healthcare ads can take 1 business day.
 3. Click every sitelink and the final URL on a phone and confirm each one loads the 2933 Broadway page.
 
